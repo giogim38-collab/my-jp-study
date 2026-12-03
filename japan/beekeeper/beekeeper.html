@@ -105,7 +105,6 @@
       opacity: 0.01;
     }
 
-    /* 봉장 선택 카드 목록: 모바일 2열 */
     .apiary-list {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -167,7 +166,6 @@
       color: #dc2626;
     }
 
-    /* 벌통 화면 상단 바 */
     .top-nav {
       background: #fff;
       border: 1px solid #cbd5e1;
@@ -218,7 +216,6 @@
     .stat strong.danger-text { color: #dc2626; }
     .stat strong.warn-text { color: #b45309; }
 
-    /* 벌통 카드: 핸드폰에서 한 줄에 2개 배치 */
     .grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -354,14 +351,6 @@
       font-weight: 800;
       color: #5b21b6;
     }
-    .focus-dday {
-      background: #6d28d9;
-      color: #fff;
-      font-size: 11px;
-      padding: 1px 5px;
-      border-radius: 4px;
-      white-space: nowrap;
-    }
     .focus-banner-note {
       margin-top: 2px;
       font-size: 12px;
@@ -473,7 +462,6 @@
     }
     .modal-actions-right { display: flex; gap: 8px; margin-left: auto; }
 
-    /* 집중관리 전용 팝업 스타일 */
     .type-btn-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -491,19 +479,10 @@
       text-align: center;
       position: relative;
     }
-    .type-choice-btn.has-saved-date::after {
-      content: " · 날짜있음";
-      font-size: 11px;
-      font-weight: 800;
-      color: #6d28d9;
-    }
     .type-choice-btn.selected {
       background: #7c3aed;
       color: #fff;
       border-color: #6d28d9;
-    }
-    .type-choice-btn.selected.has-saved-date::after {
-      color: #ede9fe;
     }
     .draft-hint {
       font-size: 12px;
@@ -525,30 +504,6 @@
       font-weight: 800;
       color: #4c1d95;
       margin-bottom: 8px;
-    }
-    .focus-log-item {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .focus-log-main {
-      font-size: 13px;
-      line-height: 1.4;
-    }
-    .focus-log-head {
-      font-weight: 800;
-      color: #1e293b;
-    }
-    .focus-log-desc {
-      color: #475569;
-      margin-top: 2px;
-      word-break: break-word;
     }
     .focus-log-del {
       background: #fee2e2;
@@ -604,7 +559,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-height: 150px;
+      max-height: 130px;
       overflow-y: auto;
       padding: 8px;
       background: #f8fafc;
@@ -627,6 +582,54 @@
       border-color: #6d28d9;
       color: #fff;
     }
+    .batch-record-list {
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 8px;
+      background: #faf5ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 8px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .batch-rec-card {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.1s, background-color 0.1s;
+    }
+    .batch-rec-card.selected {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+    .batch-rec-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #334155;
+    }
+    .batch-rec-card.selected .batch-rec-top {
+      color: #b91c1c;
+    }
+    .batch-rec-memo {
+      margin-top: 3px;
+      font-size: 13px;
+      color: #0f172a;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .batch-rec-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #64748b;
+    }
   </style>
 </head>
 <body>
@@ -635,7 +638,6 @@
     <div id="syncStatus" class="sub-status">로컬 저장 모드 · 폴더: beekeeper (최근 10개 유지)</div>
   </header>
 
-  <!-- 1. 앞 화면: 전체 요약 + 봉장 선택 및 관리/백업/복원 -->
   <section id="apiaryScreen" class="screen active">
     <div class="summary" id="frontSummaryBox"></div>
 
@@ -688,7 +690,6 @@
     </div>
   </section>
 
-  <!-- 2. 봉장 상세 화면: 벌통 카드 / 항목별 통계 -->
   <section id="hiveScreen" class="screen">
     <div class="top-nav">
       <div class="btn-row">
@@ -696,7 +697,7 @@
         <span id="currentApiaryHeading" class="current-apiary-title">제1봉장</span>
       </div>
       <div class="btn-row">
-        <button type="button" style="background:#6d28d9;" id="openBatchFocusBtn">📌 일괄 집중관리</button>
+        <button type="button" style="background:#6d28d9;" id="openBatchFocusBtn">📝 일괄입력/기록삭제</button>
         <button type="button" class="secondary" id="insertHiveBtn">+ 벌통 추가</button>
         <button type="button" class="tab-btn active" id="viewGridBtn">벌통 카드</button>
         <button type="button" class="tab-btn" id="viewStatsBtn">항목별 통계</button>
@@ -708,7 +709,6 @@
     <div class="stats-wrap" id="statsWrap" style="display:none;"></div>
   </section>
 
-  <!-- 벌통 내검 모달 -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <h2 id="modalTitle" style="font-size:18px; margin-bottom:14px;">벌통 내검 기록</h2>
@@ -789,11 +789,10 @@
     </div>
   </div>
 
-  <!-- 집중관리 일자별 기록 모달 -->
   <div class="modal-backdrop" id="focusModalBackdrop">
     <div class="modal" id="focusModalBox">
       <h2 id="focusModalTitle" style="font-size:18px; margin-bottom:6px; color:#5b21b6;">📌 집중관리 기록</h2>
-      <div class="draft-hint">저장 시 카드의 <strong>여왕 · 약제/병 · 내검 · 메모</strong> 항목에도 자동 반영됩니다.</div>
+      <div class="draft-hint">저장 시 누적란에 기록되며 카드의 <strong>여왕 · 약제/병 · 내검 · 메모</strong> 항목에도 반영됩니다.</div>
 
       <div class="field">
         <label>관리 항목 선택</label>
@@ -813,8 +812,8 @@
       </div>
 
       <div class="field">
-        <label for="focusMemoInput">세부 내용 (약제명, 상태, 다음 예정일 등)</label>
-        <input type="text" id="focusMemoInput" placeholder="예: 개미산 1차 투입 / 11.10 2차 예정" />
+        <label for="focusMemoInput">세부 내용</label>
+        <input type="text" id="focusMemoInput" placeholder="예: 처녀왕 1마리 유입 / 유입 완료 확인" />
       </div>
 
       <div class="modal-actions">
@@ -829,19 +828,18 @@
     </div>
   </div>
 
-  <!-- 봉장 일괄 집중관리 모달 -->
   <div class="modal-backdrop" id="batchFocusModalBackdrop">
     <div class="modal">
-      <h2 id="batchFocusModalTitle" style="font-size:18px; margin-bottom:6px; color:#5b21b6;">📌 봉장 일괄 집중관리 입력</h2>
-      <div class="draft-hint">저장 시 선택한 모든 벌통 카드의 <strong>여왕 · 약제/병 · 내검 · 메모</strong> 항목에도 자동 반영됩니다.</div>
+      <h2 id="batchFocusModalTitle" style="font-size:18px; margin-bottom:6px; color:#5b21b6;">📝 봉장 일괄입력 / 기록삭제</h2>
+      <div class="draft-hint">선택한 <strong>관리 항목</strong>에 맞춰 예시 문구와 일괄삭제 목록이 자동으로 바뀝니다. 지울 기록을 누른 뒤 [선택 기록 일괄삭제]를 누르세요.</div>
 
       <div class="field">
         <label>관리 항목 선택</label>
         <div class="type-btn-group" id="batchFocusTypeGroup">
-          <button type="button" class="type-choice-btn" data-type="처녀왕 유입">처녀왕 유입</button>
+          <button type="button" class="type-choice-btn selected" data-type="처녀왕 유입">처녀왕 유입</button>
           <button type="button" class="type-choice-btn" data-type="왕대 이입">왕대 이입</button>
           <button type="button" class="type-choice-btn" data-type="질병 발생">질병 발생</button>
-          <button type="button" class="type-choice-btn selected" data-type="약제 처치">약제 처치</button>
+          <button type="button" class="type-choice-btn" data-type="약제 처치">약제 처치</button>
           <button type="button" class="type-choice-btn" data-type="내검 완료">내검 완료</button>
           <button type="button" class="type-choice-btn" data-type="기타">기타</button>
         </div>
@@ -853,13 +851,21 @@
       </div>
 
       <div class="field">
-        <label for="batchFocusMemoInput">세부 내용 (약제명, 상태, 다음 예정일 등)</label>
-        <input type="text" id="batchFocusMemoInput" placeholder="예: 개미산 1차 투여" />
+        <label for="batchFocusMemoInput">세부 내용 (일괄등록할 내용)</label>
+        <input type="text" id="batchFocusMemoInput" placeholder="예: 처녀왕 1마리 유입 / 유입 완료 확인" />
       </div>
 
       <div class="field">
         <div class="add-entry-row" style="margin-bottom:4px;">
-          <label style="margin-bottom:0;">적용 대상 벌통 (<span id="batchSelectedCountText">0군 선택</span>)</label>
+          <label style="margin-bottom:0;"><span id="batchRecordFilterHeadingLabel">여왕 관련</span> 일괄삭제 목록 (<span id="batchSelectedRecordCountText">0건 선택</span>)</label>
+          <button type="button" class="mini-btn" id="batchClearRecordSelectionBtn" style="background:#f1f5f9; color:#475569; border-color:#cbd5e1;">기록 선택 해제</button>
+        </div>
+        <div class="batch-record-list" id="batchRecordListBox"></div>
+      </div>
+
+      <div class="field">
+        <div class="add-entry-row" style="margin-bottom:4px;">
+          <label style="margin-bottom:0;">대상 벌통 선택 (<span id="batchSelectedCountText">0군 선택</span>)</label>
           <div class="btn-row" style="gap:4px;">
             <button type="button" class="mini-btn" id="batchSelectAllBtn">전체 선택</button>
             <button type="button" class="mini-btn" id="batchDeselectAllBtn" style="background:#f1f5f9; color:#475569; border-color:#cbd5e1;">전체 해제</button>
@@ -869,7 +875,7 @@
       </div>
 
       <div class="modal-actions">
-        <button type="button" class="danger" id="batchClearSelectedBtn">선택 벌통 일괄 해제</button>
+        <button type="button" class="danger" id="batchDeleteMatchingRecordsBtn">선택 기록 일괄삭제</button>
         <div class="modal-actions-right">
           <button type="button" class="secondary" id="closeBatchFocusModalBtn">취소</button>
           <button type="button" id="saveBatchFocusBtn" style="background:#6d28d9;">선택 군 일괄 저장</button>
@@ -882,6 +888,14 @@
     const STORAGE_KEY = 'beekeeper_multi_apiary_v1';
     const MAX_BACKUP_FILES = 10;
     const FOCUS_TYPES = ['처녀왕 유입', '왕대 이입', '질병 발생', '약제 처치', '내검 완료', '기타'];
+    const FOCUS_PLACEHOLDERS = {
+      '처녀왕 유입': '예: 처녀왕 1마리 유입 / 유입 완료 확인',
+      '왕대 이입': '예: 왕대 1개 이입 / 산란 개시 확인',
+      '질병 발생': '예: 석고병 의심 / 부저병 주의 관찰',
+      '약제 처치': '예: 개미산 1차 투여 / 옥살산 처리',
+      '내검 완료': '예: 소비 5매 내검 완료 / 이상 없음',
+      '기타': '예: 보온재 보강 / 소문 축소'
+    };
 
     let state = loadState();
     let currentApiaryId = state.apiaries[0].id;
@@ -889,10 +903,12 @@
     let editingHiveIndex = null;
     let focusHiveIndex = null;
     let selectedFocusType = '처녀왕 유입';
-    // 각 항목별 임시 메모리 상태: { [type]: { date, memo, dirty, savedId } }
-    let focusTempMap = {};
     let viewMode = 'grid';
     let beekeeperDirHandle = null;
+
+    function getPlaceholderForType(typeName) {
+      return FOCUS_PLACEHOLDERS[typeName] || '세부 내용을 입력하세요';
+    }
 
     function getTodayISO() {
       const now = new Date();
@@ -907,28 +923,48 @@
       return `${Number(parts[1])}/${Number(parts[2])}`;
     }
 
-    function calcElapsedBadge(isoDate) {
-      if (!isoDate) return '';
-      const parts = isoDate.split('-').map(Number);
-      if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
-      const target = new Date(parts[0], parts[1] - 1, parts[2]);
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diffDays = Math.round((today - target) / (1000 * 60 * 60 * 24));
-      if (diffDays === 0) return '오늘';
-      if (diffDays > 0) return `D+${diffDays}`;
-      return `D${diffDays}`;
+    function isDiseaseOrTreatmentType(type) {
+      return type === '질병 발생' || type === '약제 처치';
+    }
+
+    function isQueenRelatedType(type) {
+      return type === '처녀왕 유입' || type === '왕대 이입';
+    }
+
+    function getBatchCategoryGroup(type) {
+      if (isQueenRelatedType(type)) return 'queen';
+      if (isDiseaseOrTreatmentType(type)) return 'treatment';
+      if (type === '내검 완료') return 'inspection';
+      return 'etc';
+    }
+
+    function getBatchCategoryLabel(type) {
+      const grp = getBatchCategoryGroup(type);
+      if (grp === 'queen') return '여왕 관련';
+      if (grp === 'treatment') return '약제/병 관련';
+      if (grp === 'inspection') return '내검 관련';
+      return '기타';
+    }
+
+    function getActualFocusRecords(h) {
+      return Array.isArray(h && h.focusRecords)
+        ? h.focusRecords.filter(r => r && String(r.memo || '').trim().length > 0)
+        : [];
+    }
+
+    function isHiveActuallyFocusActive(h) {
+      return getActualFocusRecords(h).length > 0;
     }
 
     function normalizeFocusRecords(rawList) {
       if (!Array.isArray(rawList)) return [];
       return rawList
-        .filter(item => item && typeof item === 'object')
+        .filter(item => item && typeof item === 'object' && String(item.memo || '').trim().length > 0)
         .map((item, idx) => ({
           id: item.id ? String(item.id) : ('f-' + Date.now() + '-' + idx),
           type: item.type ? String(item.type) : '기타',
           date: item.date ? String(item.date) : getTodayISO(),
-          memo: item.memo ? String(item.memo) : ''
+          memo: String(item.memo || '').trim()
         }))
         .sort((a, b) => b.date.localeCompare(a.date));
     }
@@ -953,7 +989,24 @@
     function normalizeHive(h, idx) {
       const base = createSingleHive(idx + 1);
       const src = (h && typeof h === 'object') ? h : {};
-      const records = normalizeFocusRecords(src.focusRecords);
+      const focusOnlyRecords = normalizeFocusRecords(src.focusRecords);
+      let treatmentVal = (src.treatment !== undefined && src.treatment !== null) ? String(src.treatment) : '이상 없음';
+
+      const legacyTreatments = focusOnlyRecords
+        .filter(r => isDiseaseOrTreatmentType(r.type))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      if (legacyTreatments.length > 0 && (!treatmentVal.trim() || treatmentVal.trim() === '이상 없음')) {
+        const lastT = legacyTreatments[legacyTreatments.length - 1];
+        const m = String(lastT.memo || '').trim();
+        treatmentVal = m || (lastT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
+      }
+
+      const rawNote = (src.note !== undefined && src.note !== null) ? String(src.note) : '';
+      const cleanedNoteLines = rawNote
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line && !/^\[\d{1,2}\/\d{1,2}\s+(약제 처치|질병 발생)\]/.test(line));
+
       return {
         ...base,
         ...src,
@@ -964,10 +1017,10 @@
         coverage: src.coverage ? String(src.coverage) : '양호(밀착)',
         brood: src.brood ? String(src.brood) : '양호(집중 봉판)',
         feed: src.feed !== undefined && src.feed !== null ? String(src.feed) : '저밀 충분',
-        treatment: src.treatment !== undefined && src.treatment !== null ? String(src.treatment) : '이상 없음',
-        note: src.note !== undefined && src.note !== null ? String(src.note) : '',
-        focusActive: Boolean(src.focusActive || records.length > 0),
-        focusRecords: records,
+        treatment: treatmentVal,
+        note: cleanedNoteLines.join('\n'),
+        focusActive: focusOnlyRecords.length > 0,
+        focusRecords: focusOnlyRecords,
         updatedAt: src.updatedAt ? String(src.updatedAt) : ''
       };
     }
@@ -1003,7 +1056,10 @@
         try {
           const parsed = JSON.parse(raw);
           const normalized = normalizeState(parsed);
-          if (normalized) return normalized;
+          if (normalized) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            return normalized;
+          }
         } catch (e) {}
       }
       return {
@@ -1114,7 +1170,7 @@
 
       const focusStats = groupByField(
         hives,
-        h => (h.focusActive || (h.focusRecords && h.focusRecords.length > 0)) ? '집중관리 중' : '일반 관리',
+        h => isHiveActuallyFocusActive(h) ? '집중관리 중' : '일반 관리',
         label => label === '집중관리 중' ? 'info' : ''
       );
 
@@ -1234,7 +1290,7 @@
 
       state.apiaries.forEach(a => {
         const alertCnt = countAlertHives(a);
-        const focusCnt = a.hives.filter(h => h.focusActive || (h.focusRecords && h.focusRecords.length > 0)).length;
+        const focusCnt = a.hives.filter(h => isHiveActuallyFocusActive(h)).length;
         const counts = getSpecialCounts(a.hives);
         const hasIssue = (counts.virgin + counts.queenCell + counts.queenless + counts.disease) > 0;
         const subText = formatSpecialSummary(counts, true);
@@ -1299,8 +1355,8 @@
       apiary.hives.forEach((h, idx) => {
         const card = document.createElement('div');
         const isInspectNeeded = h.inspection === '필요';
-        const records = Array.isArray(h.focusRecords) ? h.focusRecords : [];
-        const isFocusActive = Boolean(h.focusActive || records.length > 0);
+        const records = getActualFocusRecords(h);
+        const isFocusActive = records.length > 0;
         const latestFocus = records.length > 0 ? records[0] : null;
 
         const queenText = String(h.queen || '');
@@ -1311,7 +1367,7 @@
 
         let cls = 'hive-card';
         if (queenText.includes('무왕') || treatmentText.includes('질병') || treatmentText.includes('의심')) cls += ' alert';
-        else if (queenText.includes('왕대') || queenText.includes('처녀왕') || coverageText.includes('약군') || feedText.includes('부족') || isDiseaseHive(h)) cls += ' caution';
+        else if (queenText.includes('왕대') || queenText.includes('처녀왕') || coverageText.includes('약군') || feedText.includes('부족') || treatmentText.includes('방제 필요')) cls += ' caution';
         else if (isInspectNeeded) cls += ' inspect-needed';
         else if (isFocusActive) cls += ' focus-active';
         card.className = cls;
@@ -1344,12 +1400,6 @@
                 <span>📌 ${cardSummaryParts.join(' · ')}</span>
               </div>
               ${latestFocus && latestFocus.memo ? `<div class="focus-banner-note">${latestFocus.memo}</div>` : ''}
-            </div>
-          `;
-        } else if (isFocusActive) {
-          focusBannerHtml = `
-            <div class="focus-banner">
-              <div class="focus-banner-top"><span>📌 집중관리 대상</span></div>
             </div>
           `;
         }
@@ -1442,8 +1492,10 @@
         h.queen = '왕대 발견';
       } else if (type === '질병 발생') {
         h.treatment = memo || '질병 의심(주의)';
+        return;
       } else if (type === '약제 처치') {
         h.treatment = memo || '약제 처치';
+        return;
       } else if (type === '내검 완료') {
         h.inspection = '불필요';
       }
@@ -1457,6 +1509,42 @@
           h.note = lines.join('\n');
         }
       }
+    }
+
+    function revertRemovedFocusRecordsOnHive(h, removedRecs) {
+      if (!h || !Array.isArray(removedRecs) || removedRecs.length === 0) return;
+
+      removedRecs.forEach(rem => {
+        const type = String(rem.type || '');
+        const memo = String(rem.memo || '').trim();
+        const shortDate = formatShortDate(rem.date || getTodayISO());
+
+        if (memo) {
+          const entryLine = `[${shortDate} ${type}] ${memo}`;
+          const lines = String(h.note || '')
+            .split('\n')
+            .map(s => s.trim())
+            .filter(Boolean)
+            .filter(line => line !== entryLine && line !== memo);
+          h.note = lines.join('\n');
+        }
+
+        if (isDiseaseOrTreatmentType(type)) {
+          const curTr = String(h.treatment || '').trim();
+          const defaultLabel = type === '질병 발생' ? '질병 의심(주의)' : '약제 처치';
+          if (curTr === memo || curTr === defaultLabel || curTr.includes(memo)) {
+            const remainingTreatments = (Array.isArray(h.focusRecords) ? h.focusRecords : [])
+              .filter(r => isDiseaseOrTreatmentType(r.type))
+              .sort((a, b) => b.date.localeCompare(a.date));
+            if (remainingTreatments.length > 0) {
+              const latestT = remainingTreatments[0];
+              h.treatment = String(latestT.memo || '').trim() || (latestT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
+            } else {
+              h.treatment = '이상 없음';
+            }
+          }
+        }
+      });
     }
 
     function cloneRecords(recs) {
@@ -1481,20 +1569,25 @@
 
     function commitCurrentInputsToDraft() {
       const dateVal = document.getElementById('focusDateInput').value || getTodayISO();
-      const memoVal = document.getElementById('focusMemoInput').value;
-      const trimmedMemo = String(memoVal || '').trim();
+      const memoVal = String(document.getElementById('focusMemoInput').value || '').trim();
+
+      if (!memoVal) {
+        if (currentEditingRecId && !originalSavedIds.has(currentEditingRecId)) {
+          draftRecords = draftRecords.filter(r => r.id !== currentEditingRecId);
+          currentEditingRecId = null;
+        }
+        return;
+      }
 
       if (!currentEditingRecId) {
-        if (trimmedMemo.length > 0) {
-          const newRec = {
-            id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            type: selectedFocusType,
-            date: dateVal,
-            memo: memoVal
-          };
-          draftRecords.push(newRec);
-          currentEditingRecId = newRec.id;
-        }
+        const newRec = {
+          id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type: selectedFocusType,
+          date: dateVal,
+          memo: memoVal
+        };
+        draftRecords.push(newRec);
+        currentEditingRecId = newRec.id;
         return;
       }
 
@@ -1502,9 +1595,7 @@
       if (!existing) return;
 
       if (originalSavedIds.has(existing.id)) {
-        const dateChanged = existing.date !== dateVal;
-        const memoChanged = existing.memo !== memoVal;
-        if ((dateChanged || memoChanged) && trimmedMemo.length > 0) {
+        if (existing.date !== dateVal || existing.memo !== memoVal) {
           const newRec = {
             id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             type: selectedFocusType,
@@ -1526,16 +1617,11 @@
         btn.classList.toggle('selected', btn.dataset.type === selectedFocusType);
       });
 
-      const latest = getLatestRecordForType(draftRecords, selectedFocusType);
-      if (latest) {
-        currentEditingRecId = latest.id;
-        document.getElementById('focusDateInput').value = latest.date || getTodayISO();
-        document.getElementById('focusMemoInput').value = latest.memo || '';
-      } else {
-        currentEditingRecId = null;
-        document.getElementById('focusDateInput').value = getTodayISO();
-        document.getElementById('focusMemoInput').value = '';
-      }
+      currentEditingRecId = null;
+      document.getElementById('focusDateInput').value = getTodayISO();
+      const memoEl = document.getElementById('focusMemoInput');
+      memoEl.value = '';
+      memoEl.placeholder = getPlaceholderForType(selectedFocusType);
     }
 
     function openFocusModal(idx) {
@@ -1545,11 +1631,11 @@
       if (!h) return;
 
       document.getElementById('focusModalTitle').textContent = `📌 ${apiary.name} - ${h.num}번 집중관리`;
-      draftRecords = cloneRecords(h.focusRecords);
+      draftRecords = cloneRecords(h.focusRecords).filter(r => String(r.memo || '').trim().length > 0);
       originalSavedIds = new Set(draftRecords.map(r => r.id));
       currentEditingRecId = null;
 
-      const records = Array.isArray(h.focusRecords) ? h.focusRecords : [];
+      const records = draftRecords;
       const initialType = (records.length > 0 && FOCUS_TYPES.includes(records[0].type))
         ? records[0].type
         : FOCUS_TYPES[0];
@@ -1571,39 +1657,12 @@
     }
 
     function renderFocusTimeline(list, isActive, scrollToTimeline = false) {
-      const allRecords = Array.isArray(list) ? list : [];
+      const allRecords = (Array.isArray(list) ? list : []).filter(r => String(r.memo || '').trim().length > 0);
 
       const clearBtn = document.getElementById('clearFocusHiveBtn');
       clearBtn.style.display = (isActive || allRecords.length > 0) ? 'inline-block' : 'none';
 
       const allBox = document.getElementById('focusAllLogsBox');
-      if (!allRecords.length) {
-        allBox.innerHTML = '';
-        return;
-      }
-
-      // 기록이 있는 항목만 골라 항목별 최신기록 기준 D+n 요약 생성
-      const activeSummaryParts = [];
-      FOCUS_TYPES.forEach(typeName => {
-        const latestForType = getLatestRecordForType(allRecords, typeName);
-        if (latestForType) {
-          const elapsed = formatElapsedTag(latestForType.date);
-          activeSummaryParts.push(`${typeName}: ${elapsed}`);
-        }
-      });
-      // FOCUS_TYPES 외 커스텀 타입이 있는 경우도 기록이 있을 때만 포함
-      allRecords.forEach(r => {
-        if (!FOCUS_TYPES.includes(r.type)) {
-          const latestCustom = getLatestRecordForType(allRecords, r.type);
-          if (latestCustom) {
-            const label = `${r.type}: ${formatElapsedTag(latestCustom.date)}`;
-            if (!activeSummaryParts.includes(label)) {
-              activeSummaryParts.push(label);
-            }
-          }
-        }
-      });
-
       const filteredRecords = allRecords
         .filter(r => r.type === selectedFocusType)
         .sort((a, b) => {
@@ -1612,43 +1671,50 @@
           return b.id.localeCompare(a.id);
         });
 
-      const summaryHtml = activeSummaryParts.length > 0
-        ? `<div class="focus-history-title">${activeSummaryParts.join(' · ')}</div>`
-        : '';
+      if (!filteredRecords.length) {
+        allBox.innerHTML = `<div class="focus-cum-body" style="color:#64748b; padding:6px 2px;">아직 누적된 '${selectedFocusType}' 기록이 없습니다. 날짜와 세부내용을 입력한 뒤 [전체 저장]을 누르세요.</div>`;
+        return;
+      }
 
-      const itemsHtml = filteredRecords.length > 0
-        ? filteredRecords.map((rec) => {
-            const elapsed = formatElapsedTag(rec.date);
-            return `
-              <div class="focus-cum-item">
-                <div class="focus-cum-top">
-                  <span>${rec.date} (${elapsed}) · ${rec.type}</span>
-                  <button type="button" class="focus-log-del" data-rec-id="${rec.id}">기록삭제</button>
-                </div>
-                <div class="focus-cum-body">${rec.memo || '(메모 없음)'}</div>
-              </div>
-            `;
-          }).join('')
-        : '';
+      const typeHeadingHtml = `<div class="focus-history-title">📚 '${selectedFocusType}' 누적 기록 (${filteredRecords.length}건)</div>`;
 
-      allBox.innerHTML = summaryHtml + itemsHtml;
+      const itemsHtml = filteredRecords.map((rec) => {
+        const elapsed = formatElapsedTag(rec.date);
+        return `
+          <div class="focus-cum-item" data-edit-rec-id="${rec.id}" style="cursor:pointer;">
+            <div class="focus-cum-top">
+              <span>${rec.date}${elapsed ? ` (${elapsed})` : ''}</span>
+              <button type="button" class="focus-log-del" data-rec-id="${rec.id}">기록삭제</button>
+            </div>
+            <div class="focus-cum-body">${rec.memo}</div>
+          </div>
+        `;
+      }).join('');
+
+      allBox.innerHTML = typeHeadingHtml + itemsHtml;
+
+      allBox.querySelectorAll('.focus-cum-item').forEach(itemEl => {
+        itemEl.onclick = () => {
+          const targetId = itemEl.dataset.editRecId;
+          const targetRec = draftRecords.find(r => r.id === targetId);
+          if (!targetRec) return;
+          currentEditingRecId = targetRec.id;
+          document.getElementById('focusDateInput').value = targetRec.date || getTodayISO();
+          document.getElementById('focusMemoInput').value = targetRec.memo || '';
+          document.getElementById('focusMemoInput').focus();
+        };
+      });
 
       allBox.querySelectorAll('.focus-log-del').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = (ev) => {
+          ev.stopPropagation();
           const recId = btn.dataset.recId;
           draftRecords = draftRecords.filter(r => r.id !== recId);
           originalSavedIds.delete(recId);
           if (currentEditingRecId === recId) {
-            const nextLatest = getLatestRecordForType(draftRecords, selectedFocusType);
-            if (nextLatest) {
-              currentEditingRecId = nextLatest.id;
-              document.getElementById('focusDateInput').value = nextLatest.date || getTodayISO();
-              document.getElementById('focusMemoInput').value = nextLatest.memo || '';
-            } else {
-              currentEditingRecId = null;
-              document.getElementById('focusDateInput').value = getTodayISO();
-              document.getElementById('focusMemoInput').value = '';
-            }
+            currentEditingRecId = null;
+            document.getElementById('focusDateInput').value = getTodayISO();
+            document.getElementById('focusMemoInput').value = '';
           }
           renderFocusTimeline(draftRecords, draftRecords.length > 0, true);
         };
@@ -1673,19 +1739,25 @@
 
     function ensureDraftRecordOnEdit() {
       const dateVal = document.getElementById('focusDateInput').value || getTodayISO();
-      const memoVal = document.getElementById('focusMemoInput').value;
+      const memoVal = String(document.getElementById('focusMemoInput').value || '').trim();
+
+      if (!memoVal) {
+        if (currentEditingRecId && !originalSavedIds.has(currentEditingRecId)) {
+          draftRecords = draftRecords.filter(r => r.id !== currentEditingRecId);
+          currentEditingRecId = null;
+        }
+        return;
+      }
 
       if (!currentEditingRecId) {
-        if (String(memoVal || '').trim().length > 0) {
-          const newRec = {
-            id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            type: selectedFocusType,
-            date: dateVal,
-            memo: memoVal
-          };
-          draftRecords.push(newRec);
-          currentEditingRecId = newRec.id;
-        }
+        const newRec = {
+          id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          type: selectedFocusType,
+          date: dateVal,
+          memo: memoVal
+        };
+        draftRecords.push(newRec);
+        currentEditingRecId = newRec.id;
         return;
       }
 
@@ -1693,7 +1765,7 @@
       if (!existing) return;
 
       if (originalSavedIds.has(existing.id)) {
-        if (String(memoVal || '').trim().length > 0 && (existing.date !== dateVal || existing.memo !== memoVal)) {
+        if (existing.date !== dateVal || existing.memo !== memoVal) {
           const newRec = {
             id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             type: selectedFocusType,
@@ -1734,6 +1806,7 @@
           date: r.date || getTodayISO(),
           memo: String(r.memo || '').trim()
         }))
+        .filter(r => r.memo.length > 0)
         .sort((a, b) => {
           const dCmp = b.date.localeCompare(a.date);
           if (dCmp !== 0) return dCmp;
@@ -1747,6 +1820,7 @@
           if (dCmp !== 0) return dCmp;
           return a.id.localeCompare(b.id);
         });
+
       newOrUpdated.forEach(rec => applyFocusRecordToHiveFields(h, rec));
 
       h.focusRecords = cleaned;
@@ -1778,9 +1852,20 @@
       }
     };
 
-    // 봉장 일괄 집중관리 로직
-    let batchSelectedType = '약제 처치';
+    let batchSelectedType = '처녀왕 유입';
     let batchSelectedIndices = new Set();
+    let batchSelectedRecordKeys = new Set();
+    let batchGroupedRecords = [];
+
+    function syncBatchTypeUI(typeName) {
+      batchSelectedType = typeName;
+      document.querySelectorAll('#batchFocusTypeGroup .type-choice-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.type === batchSelectedType);
+      });
+      const memoInput = document.getElementById('batchFocusMemoInput');
+      memoInput.placeholder = getPlaceholderForType(batchSelectedType);
+      document.getElementById('batchRecordFilterHeadingLabel').textContent = getBatchCategoryLabel(batchSelectedType);
+    }
 
     function updateBatchCountText() {
       const apiary = getCurrentApiary();
@@ -1788,6 +1873,117 @@
       const cnt = batchSelectedIndices.size;
       const label = cnt === total ? `전체 ${total}군 선택됨` : `${cnt}군 / 전체 ${total}군 선택됨`;
       document.getElementById('batchSelectedCountText').textContent = label;
+    }
+
+    function updateBatchRecordCountText() {
+      const cnt = batchSelectedRecordKeys.size;
+      document.getElementById('batchSelectedRecordCountText').textContent = `${cnt}건 선택됨`;
+    }
+
+    function collectGroupedBatchRecords() {
+      const apiary = getCurrentApiary();
+      const groupMap = new Map();
+      const activeGroup = getBatchCategoryGroup(batchSelectedType);
+
+      batchSelectedIndices.forEach(idx => {
+        const h = apiary.hives[idx];
+        if (!h) return;
+
+        if (Array.isArray(h.focusRecords)) {
+          h.focusRecords.forEach(r => {
+            const memo = String(r && r.memo ? r.memo : '').trim();
+            if (!memo) return;
+            const type = String(r.type || '기타');
+            if (getBatchCategoryGroup(type) !== activeGroup) return;
+            const date = String(r.date || '');
+            const key = `${type}||${date}||${memo}`;
+            if (!groupMap.has(key)) {
+              groupMap.set(key, {
+                key,
+                type,
+                date,
+                memo,
+                hiveNums: []
+              });
+            }
+            groupMap.get(key).hiveNums.push(`${h.num}번`);
+          });
+        }
+
+        if (activeGroup === 'treatment') {
+          const tr = String(h.treatment || '').trim();
+          if (tr && tr !== '이상 없음') {
+            const alreadyIncluded = Array.from(groupMap.values()).some(
+              item => item.memo === tr && item.hiveNums.includes(`${h.num}번`)
+            );
+            if (!alreadyIncluded) {
+              const key = `약제 처치||||${tr}`;
+              if (!groupMap.has(key)) {
+                groupMap.set(key, {
+                  key,
+                  type: '약제 처치',
+                  date: '',
+                  memo: tr,
+                  hiveNums: []
+                });
+              }
+              groupMap.get(key).hiveNums.push(`${h.num}번`);
+            }
+          }
+        }
+      });
+
+      return Array.from(groupMap.values()).sort((a, b) => {
+        const dCmp = b.date.localeCompare(a.date);
+        if (dCmp !== 0) return dCmp;
+        return a.type.localeCompare(b.type);
+      });
+    }
+
+    function renderBatchRecordList() {
+      document.getElementById('batchRecordFilterHeadingLabel').textContent = getBatchCategoryLabel(batchSelectedType);
+      const container = document.getElementById('batchRecordListBox');
+      batchGroupedRecords = collectGroupedBatchRecords();
+
+      const validKeys = new Set(batchGroupedRecords.map(g => g.key));
+      batchSelectedRecordKeys = new Set(
+        Array.from(batchSelectedRecordKeys).filter(k => validKeys.has(k))
+      );
+      updateBatchRecordCountText();
+
+      if (!batchGroupedRecords.length) {
+        container.innerHTML = `<div class="batch-rec-sub" style="padding:8px 4px; text-align:center;">선택한 벌통에 '${getBatchCategoryLabel(batchSelectedType)}' 기록이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = batchGroupedRecords.map(item => {
+        const isSel = batchSelectedRecordKeys.has(item.key);
+        const hivesText = item.hiveNums.length > 8
+          ? `${item.hiveNums.slice(0, 8).join(', ')} 외 ${item.hiveNums.length - 8}군`
+          : item.hiveNums.join(', ');
+        return `
+          <div class="batch-rec-card ${isSel ? 'selected' : ''}" data-rec-key="${encodeURIComponent(item.key)}">
+            <div class="batch-rec-top">
+              <span>${isSel ? '☑' : '☐'} [${item.type}] ${item.date || '날짜 미기재'}</span>
+              <span>${item.hiveNums.length}군 포함</span>
+            </div>
+            <div class="batch-rec-memo">${item.memo}</div>
+            <div class="batch-rec-sub">대상: ${hivesText}</div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.batch-rec-card').forEach(cardEl => {
+        cardEl.onclick = () => {
+          const k = decodeURIComponent(cardEl.dataset.recKey || '');
+          if (batchSelectedRecordKeys.has(k)) {
+            batchSelectedRecordKeys.delete(k);
+          } else {
+            batchSelectedRecordKeys.add(k);
+          }
+          renderBatchRecordList();
+        };
+      });
     }
 
     function renderBatchHiveChips() {
@@ -1807,25 +2003,23 @@
           }
           chip.classList.toggle('selected', batchSelectedIndices.has(idx));
           updateBatchCountText();
+          renderBatchRecordList();
         };
         container.appendChild(chip);
       });
       updateBatchCountText();
+      renderBatchRecordList();
     }
 
     function openBatchFocusModal() {
       const apiary = getCurrentApiary();
-      document.getElementById('batchFocusModalTitle').textContent = `📌 ${apiary.name} (${apiary.hives.length}군) 일괄 집중관리`;
-
-      batchSelectedType = '약제 처치';
-      document.querySelectorAll('#batchFocusTypeGroup .type-choice-btn').forEach(btn => {
-        btn.classList.toggle('selected', btn.dataset.type === batchSelectedType);
-      });
+      document.getElementById('batchFocusModalTitle').textContent = `📝 ${apiary.name} (${apiary.hives.length}군) 일괄입력 / 기록삭제`;
 
       document.getElementById('batchFocusDateInput').value = getTodayISO();
       document.getElementById('batchFocusMemoInput').value = '';
+      syncBatchTypeUI('처녀왕 유입');
 
-      // 기본값: 현재 봉장의 모든 군 전체 선택
+      batchSelectedRecordKeys.clear();
       batchSelectedIndices = new Set(apiary.hives.map((_, idx) => idx));
       renderBatchHiveChips();
 
@@ -1836,12 +2030,16 @@
 
     document.querySelectorAll('#batchFocusTypeGroup .type-choice-btn').forEach(btn => {
       btn.onclick = () => {
-        batchSelectedType = btn.dataset.type;
-        document.querySelectorAll('#batchFocusTypeGroup .type-choice-btn').forEach(b => {
-          b.classList.toggle('selected', b.dataset.type === batchSelectedType);
-        });
+        syncBatchTypeUI(btn.dataset.type);
+        batchSelectedRecordKeys.clear();
+        renderBatchRecordList();
       };
     });
+
+    document.getElementById('batchClearRecordSelectionBtn').onclick = () => {
+      batchSelectedRecordKeys.clear();
+      renderBatchRecordList();
+    };
 
     document.getElementById('batchSelectAllBtn').onclick = () => {
       const apiary = getCurrentApiary();
@@ -1866,7 +2064,8 @@
       }
 
       const dateVal = document.getElementById('batchFocusDateInput').value || getTodayISO();
-      const memoVal = String(document.getElementById('batchFocusMemoInput').value || '').trim();
+      const rawMemo = String(document.getElementById('batchFocusMemoInput').value || '').trim();
+      const memoVal = rawMemo || `${batchSelectedType} 일괄등록`;
       const nowIso = new Date().toISOString();
       const baseTs = Date.now();
 
@@ -1874,15 +2073,15 @@
       batchSelectedIndices.forEach(idx => {
         const h = apiary.hives[idx];
         if (!h) return;
-        if (!Array.isArray(h.focusRecords)) h.focusRecords = [];
         const newRec = {
           id: 'f-' + baseTs + '-' + idx + '-' + Math.random().toString(36).slice(2, 5),
           type: batchSelectedType,
           date: dateVal,
           memo: memoVal
         };
-        h.focusRecords.unshift(newRec);
         applyFocusRecordToHiveFields(h, newRec);
+        if (!Array.isArray(h.focusRecords)) h.focusRecords = [];
+        h.focusRecords.unshift(newRec);
         h.focusRecords.sort((a, b) => {
           const dCmp = b.date.localeCompare(a.date);
           if (dCmp !== 0) return dCmp;
@@ -1895,29 +2094,83 @@
 
       document.getElementById('batchFocusModalBackdrop').style.display = 'none';
       saveState();
-      alert(`${apiary.name} ${count}군에 [${batchSelectedType}] 기록을 일괄 저장했습니다.`);
+      alert(`${apiary.name} ${count}군에 [${batchSelectedType}] 기록을 일괄 저장하고 누적란에 반영했습니다.`);
     };
 
-    document.getElementById('batchClearSelectedBtn').onclick = () => {
+    document.getElementById('batchDeleteMatchingRecordsBtn').onclick = () => {
       const apiary = getCurrentApiary();
-      if (batchSelectedIndices.size === 0) {
-        alert('해제할 벌통을 1군 이상 선택해 주세요.');
+      if (batchSelectedRecordKeys.size === 0) {
+        alert('위 목록에서 일괄삭제할 기록을 먼저 눌러 선택해 주세요.');
         return;
       }
-      if (!confirm(`선택한 ${batchSelectedIndices.size}군의 집중관리 표시와 기록을 모두 일괄 해제할까요?`)) {
+
+      const selectedItems = batchGroupedRecords.filter(g => batchSelectedRecordKeys.has(g.key));
+      if (!selectedItems.length) {
+        alert('선택된 기록이 없습니다.');
         return;
       }
-      const nowIso = new Date().toISOString();
+
+      const summaryLabels = selectedItems
+        .map(it => `[${it.type} · ${it.memo}]`)
+        .join(', ');
+
+      const previewPlan = [];
+      let totalRemoved = 0;
+
       batchSelectedIndices.forEach(idx => {
         const h = apiary.hives[idx];
         if (!h) return;
-        h.focusRecords = [];
-        h.focusActive = false;
+        const recs = Array.isArray(h.focusRecords) ? h.focusRecords : [];
+        const removedHere = recs.filter(r => {
+          const memo = String(r && r.memo ? r.memo : '').trim();
+          const type = String(r && r.type ? r.type : '기타');
+          const date = String(r && r.date ? r.date : '');
+          const key = `${type}||${date}||${memo}`;
+          return batchSelectedRecordKeys.has(key);
+        });
+
+        const matchedTreatments = selectedItems.filter(it =>
+          isDiseaseOrTreatmentType(it.type) &&
+          String(h.treatment || '').trim() === it.memo
+        );
+
+        if (removedHere.length > 0 || matchedTreatments.length > 0) {
+          previewPlan.push({ h, removedHere, matchedTreatments });
+          totalRemoved += Math.max(removedHere.length, matchedTreatments.length);
+        }
+      });
+
+      if (previewPlan.length === 0 || totalRemoved === 0) {
+        alert('선택한 벌통들에서 해당 기록을 찾지 못했습니다.');
+        return;
+      }
+
+      if (!confirm(`선택한 기록 ${summaryLabels} ${totalRemoved}건을 ${previewPlan.length}군에서 일괄 삭제할까요?\n(벌통 자체는 삭제되지 않습니다.)`)) {
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      previewPlan.forEach(({ h, removedHere, matchedTreatments }) => {
+        const kept = (Array.isArray(h.focusRecords) ? h.focusRecords : []).filter(r => {
+          const memo = String(r && r.memo ? r.memo : '').trim();
+          const type = String(r && r.type ? r.type : '기타');
+          const date = String(r && r.date ? r.date : '');
+          const key = `${type}||${date}||${memo}`;
+          return !batchSelectedRecordKeys.has(key);
+        });
+        h.focusRecords = kept;
+        h.focusActive = kept.length > 0;
+        const combinedRemovals = [
+          ...removedHere,
+          ...matchedTreatments.map(m => ({ type: m.type, date: m.date, memo: m.memo }))
+        ];
+        revertRemovedFocusRecordsOnHive(h, combinedRemovals);
         h.updatedAt = nowIso;
       });
+
       document.getElementById('batchFocusModalBackdrop').style.display = 'none';
       saveState();
-      alert(`선택한 ${batchSelectedIndices.size}군의 집중관리를 일괄 해제했습니다.`);
+      alert(`${previewPlan.length}군에서 선택한 기록을 일괄 삭제하고 카드 표시를 정리했습니다.`);
     };
 
     function openSingleBox(targetId) {
@@ -2097,7 +2350,7 @@
       for (const fn of attempts) {
         try {
           const text = await fn();
-          if (typeof text === 'string' && text.replace(/^﻿/, '').trim().length > 0) {
+          if (typeof text === 'string' && text.replace(/^\uFEFF/, '').trim().length > 0) {
             return text;
           }
         } catch (err) {
@@ -2120,8 +2373,7 @@
           await writable.close();
 
           const deletedCount = await pruneOldBackups(dirHandle, MAX_BACKUP_FILES);
-          const extraMsg = deletedCount > 0 ? `
-오래된 백업 ${deletedCount}개를 자동 정리해 최근 ${MAX_BACKUP_FILES}개만 남겼습니다.` : '';
+          const extraMsg = deletedCount > 0 ? `\n오래된 백업 ${deletedCount}개를 자동 정리해 최근 ${MAX_BACKUP_FILES}개만 남겼습니다.` : '';
           alert(`beekeeper 폴더에 '${filename}' 파일로 저장했습니다.${extraMsg}`);
           return;
         }
@@ -2153,18 +2405,15 @@
 
       try {
         const rawText = await readBackupFileText(file);
-        const cleaned = String(rawText || '').replace(/^﻿/, '').trim();
+        const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
         const parsed = JSON.parse(cleaned);
         applyRestoredData(parsed, fileName);
       } catch (err) {
         document.getElementById('pasteRestoreBox').classList.add('open');
         document.getElementById('pasteJsonInput').focus();
         alert(
-          `[${fileName}] 파일 읽기/복원 실패
-` +
-          `원인: ${err && err.message ? err.message : String(err)}
-
-` +
+          `[${fileName}] 파일 읽기/복원 실패\n` +
+          `원인: ${err && err.message ? err.message : String(err)}\n\n` +
           `아래 '붙여넣기 복원' 창에 JSON 내용을 붙여넣어 복원해 주세요.`
         );
       }
@@ -2183,7 +2432,7 @@
     };
 
     document.getElementById('runPasteRestoreBtn').onclick = () => {
-      const raw = document.getElementById('pasteJsonInput').value.replace(/^﻿/, '').trim();
+      const raw = document.getElementById('pasteJsonInput').value.replace(/^\uFEFF/, '').trim();
       if (!raw) {
         alert('붙여넣은 JSON 내용이 없습니다.');
         return;
@@ -2214,8 +2463,7 @@
       const apiary = getCurrentApiary();
       const maxPos = apiary.hives.length + 1;
       const answer = prompt(
-        `몇 번 위치에 새 벌통을 넣을까요? (1 ~ ${maxPos} 입력)
-※ ${maxPos}을 입력하거나 그대로 확인을 누르면 맨 뒤에 추가됩니다.`,
+        `몇 번 위치에 새 벌통을 넣을까요? (1 ~ ${maxPos} 입력)\n※ ${maxPos}을 입력하거나 그대로 확인을 누르면 맨 뒤에 추가됩니다.`,
         String(maxPos)
       );
       if (answer === null) return;
