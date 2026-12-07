@@ -1036,6 +1036,72 @@
         : [];
     }
 
+    function syncHiveCardWithFocusRecords(h) {
+      if (!h) return false;
+      let changed = false;
+      const recs = getActualFocusRecords(h);
+      const fallbackDate = normalizeDateISO(h.updatedAt ? String(h.updatedAt).slice(0, 10) : getTodayISO());
+
+      const tr = String(h.treatment || '').trim();
+      const diseaseTreatRecs = recs.filter(r => isDiseaseOrTreatmentType(r.type));
+
+      if (!tr || tr === '이상 없음') {
+        if (diseaseTreatRecs.length > 0) {
+          h.focusRecords = recs.filter(r => !isDiseaseOrTreatmentType(r.type));
+          changed = true;
+        }
+      } else {
+        const hasExactTr = diseaseTreatRecs.some(
+          r => normalizeSpaces(extractDateAndDetail(r.memo, r.date).detail) === normalizeSpaces(tr)
+        );
+        if (!hasExactTr) {
+          const inferredType = (tr.includes('질병') || tr.includes('의심')) ? '질병 발생' : '약제 처치';
+          const nextRecs = getActualFocusRecords(h);
+          nextRecs.unshift({
+            id: 'f-sync-tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            type: inferredType,
+            date: fallbackDate,
+            memo: tr
+          });
+          h.focusRecords = normalizeFocusRecords(nextRecs);
+          changed = true;
+        }
+      }
+
+      const q = String(h.queen || '').trim();
+      const curRecsAfterTr = getActualFocusRecords(h);
+      if (q === '정상 산란' || !q) {
+        const hasQueenRec = curRecsAfterTr.some(r => isQueenRelatedType(r.type));
+        if (hasQueenRec) {
+          h.focusRecords = curRecsAfterTr.filter(r => !isQueenRelatedType(r.type));
+          changed = true;
+        }
+      } else if (q === '처녀왕' || q === '왕대 발견') {
+        const expectedType = q === '처녀왕' ? '처녀왕 유입' : '왕대 이입';
+        const hasExpectedQueen = curRecsAfterTr.some(r => r.type === expectedType);
+        if (!hasExpectedQueen) {
+          const filtered = curRecsAfterTr.filter(r => !isQueenRelatedType(r.type));
+          filtered.unshift({
+            id: 'f-sync-q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+            type: expectedType,
+            date: fallbackDate,
+            memo: q
+          });
+          h.focusRecords = normalizeFocusRecords(filtered);
+          changed = true;
+        }
+      }
+
+      const finalRecs = getActualFocusRecords(h);
+      const nextActive = finalRecs.length > 0;
+      if (h.focusActive !== nextActive) {
+        h.focusActive = nextActive;
+        changed = true;
+      }
+
+      return changed;
+    }
+
     function isHiveActuallyFocusActive(h) {
       return getActualFocusRecords(h).length > 0;
     }
@@ -1815,6 +1881,11 @@
       const h = apiary.hives[idx];
       if (!h) return;
 
+      if (syncHiveCardWithFocusRecords(h)) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+      }
+
       document.getElementById('focusModalTitle').textContent = `📌 ${apiary.name} - ${h.num}번 집중관리`;
       draftRecords = cloneRecords(h.focusRecords).filter(r => String(r.memo || '').trim().length > 0);
       originalSavedIds = new Set(draftRecords.map(r => r.id));
@@ -2262,6 +2333,17 @@
 
     function openBatchFocusModal() {
       const apiary = getCurrentApiary();
+      let anySynced = false;
+      apiary.hives.forEach(h => {
+        if (syncHiveCardWithFocusRecords(h)) {
+          anySynced = true;
+        }
+      });
+      if (anySynced) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+      }
+
       document.getElementById('batchFocusModalTitle').textContent = `📝 ${apiary.name} (${apiary.hives.length}군) 일괄입력 / 기록삭제`;
 
       document.getElementById('batchFocusDateInput').value = getTodayISO();
@@ -2769,6 +2851,7 @@
       h.treatment = document.getElementById('fTreatment').value;
       h.note = document.getElementById('fNote').value;
       h.updatedAt = new Date().toISOString();
+      syncHiveCardWithFocusRecords(h);
       document.getElementById('modalBackdrop').style.display = 'none';
       saveState();
     };
