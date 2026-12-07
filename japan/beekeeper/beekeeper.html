@@ -1036,11 +1036,15 @@
         : [];
     }
 
-    function syncHiveCardWithFocusRecords(h) {
+    function syncHiveCardWithFocusRecords(h, options = {}) {
       if (!h) return false;
+      const forceTodayOnCardChange = Boolean(options.forceTodayOnCardChange);
       let changed = false;
       const recs = getActualFocusRecords(h);
-      const fallbackDate = normalizeDateISO(h.updatedAt ? String(h.updatedAt).slice(0, 10) : getTodayISO());
+      const todayIso = getTodayISO();
+      const recordDate = forceTodayOnCardChange
+        ? todayIso
+        : normalizeDateISO(h.updatedAt ? String(h.updatedAt).slice(0, 10) : todayIso);
 
       const tr = String(h.treatment || '').trim();
       const diseaseTreatRecs = recs.filter(r => isDiseaseOrTreatmentType(r.type));
@@ -1051,19 +1055,25 @@
           changed = true;
         }
       } else {
-        const hasExactTr = diseaseTreatRecs.some(
+        const matchedRecs = diseaseTreatRecs.filter(
           r => normalizeSpaces(extractDateAndDetail(r.memo, r.date).detail) === normalizeSpaces(tr)
         );
-        if (!hasExactTr) {
+        if (matchedRecs.length === 0) {
           const inferredType = (tr.includes('질병') || tr.includes('의심')) ? '질병 발생' : '약제 처치';
           const nextRecs = getActualFocusRecords(h);
           nextRecs.unshift({
             id: 'f-sync-tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
             type: inferredType,
-            date: fallbackDate,
+            date: recordDate,
             memo: tr
           });
           h.focusRecords = normalizeFocusRecords(nextRecs);
+          changed = true;
+        } else if (forceTodayOnCardChange) {
+          const targetId = matchedRecs[0].id;
+          h.focusRecords = normalizeFocusRecords(
+            getActualFocusRecords(h).map(r => r.id === targetId ? { ...r, date: todayIso } : r)
+          );
           changed = true;
         }
       }
@@ -1078,16 +1088,22 @@
         }
       } else if (q === '처녀왕' || q === '왕대 발견') {
         const expectedType = q === '처녀왕' ? '처녀왕 유입' : '왕대 이입';
-        const hasExpectedQueen = curRecsAfterTr.some(r => r.type === expectedType);
-        if (!hasExpectedQueen) {
+        const matchedQueenRecs = curRecsAfterTr.filter(r => r.type === expectedType);
+        if (matchedQueenRecs.length === 0) {
           const filtered = curRecsAfterTr.filter(r => !isQueenRelatedType(r.type));
           filtered.unshift({
             id: 'f-sync-q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
             type: expectedType,
-            date: fallbackDate,
+            date: recordDate,
             memo: q
           });
           h.focusRecords = normalizeFocusRecords(filtered);
+          changed = true;
+        } else if (forceTodayOnCardChange) {
+          const targetQId = matchedQueenRecs[0].id;
+          h.focusRecords = normalizeFocusRecords(
+            getActualFocusRecords(h).map(r => r.id === targetQId ? { ...r, date: todayIso } : r)
+          );
           changed = true;
         }
       }
@@ -2198,6 +2214,7 @@
       const apiary = getCurrentApiary();
       const groupMap = new Map();
       const activeGroup = getBatchCategoryGroup(batchSelectedType);
+      const todayIso = getTodayISO();
 
       batchSelectedIndices.forEach(idx => {
         const h = apiary.hives[idx];
@@ -2232,13 +2249,12 @@
               r => isDiseaseOrTreatmentType(r.type) && extractDateAndDetail(r.memo, r.date).detail === tr
             );
             if (!alreadyInFocus) {
-              const fallbackDate = normalizeDateISO(h.updatedAt ? String(h.updatedAt).slice(0, 10) : getTodayISO());
-              const key = `약제 처치||${fallbackDate}||${tr}`;
+              const key = `약제 처치||${todayIso}||${tr}`;
               if (!groupMap.has(key)) {
                 groupMap.set(key, {
                   key,
                   type: '약제 처치',
-                  date: fallbackDate,
+                  date: todayIso,
                   memo: tr,
                   hiveNums: []
                 });
@@ -2841,6 +2857,9 @@
 
     document.getElementById('saveHiveBtn').onclick = () => {
       const h = getCurrentApiary().hives[editingHiveIndex];
+      const prevQueen = String(h.queen || '').trim();
+      const prevTreatment = String(h.treatment || '').trim();
+
       h.num = document.getElementById('fNum').value.trim() || h.num;
       h.inspection = document.getElementById('fInspection').value;
       h.queen = document.getElementById('fQueen').value;
@@ -2851,7 +2870,12 @@
       h.treatment = document.getElementById('fTreatment').value;
       h.note = document.getElementById('fNote').value;
       h.updatedAt = new Date().toISOString();
-      syncHiveCardWithFocusRecords(h);
+
+      const cardChanged =
+        String(h.queen || '').trim() !== prevQueen ||
+        String(h.treatment || '').trim() !== prevTreatment;
+
+      syncHiveCardWithFocusRecords(h, { forceTodayOnCardChange: cardChanged });
       document.getElementById('modalBackdrop').style.display = 'none';
       saveState();
     };
