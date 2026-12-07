@@ -452,6 +452,7 @@
     .field { margin-bottom: 10px; }
     .field label { display: block; font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
     .field input, .field select, .field textarea { width: 100%; }
+    .field input::placeholder { color: #94a3b8; }
     .modal-actions {
       display: flex;
       justify-content: space-between;
@@ -493,6 +494,36 @@
       padding: 6px 9px;
       margin-bottom: 10px;
       line-height: 1.35;
+    }
+    .card-sync-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .card-sync-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #1b5e20;
+      margin-bottom: 4px;
+    }
+    .card-sync-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 0;
+    }
+    .card-sync-key {
+      font-weight: 800;
+      color: #334155;
+    }
+    .card-sync-val {
+      font-weight: 700;
+      color: #0f172a;
+      text-align: right;
+      word-break: break-word;
     }
     .focus-history-box {
       margin-top: 14px;
@@ -766,9 +797,10 @@
       </div>
       <div class="field">
         <label>질병 및 약제 사용 현황</label>
-        <input type="text" id="fTreatment" list="treatmentPresets" placeholder="예: 이상 없음 / 옥살산·플루발리네이트 처리" />
+        <input type="text" id="fTreatment" list="treatmentPresets" placeholder="예: 이상 없음 / 마이탁1차 / 옥살산·플루발리네이트 처리" />
         <datalist id="treatmentPresets">
           <option value="이상 없음"></option>
+          <option value="마이탁1차"></option>
           <option value="응애 방제 필요"></option>
           <option value="옥살산 처리"></option>
           <option value="플루발리네이트 처리"></option>
@@ -776,7 +808,7 @@
         </datalist>
       </div>
       <div class="field">
-        <label>전체 군 상황 및 메모</label>
+        <label>기타/메모</label>
         <textarea id="fNote" rows="3" placeholder="내검일, 특이사항 기록"></textarea>
       </div>
       <div class="modal-actions">
@@ -792,7 +824,7 @@
   <div class="modal-backdrop" id="focusModalBackdrop">
     <div class="modal" id="focusModalBox">
       <h2 id="focusModalTitle" style="font-size:18px; margin-bottom:6px; color:#5b21b6;">📌 집중관리 기록</h2>
-      <div class="draft-hint">저장 시 누적란에 기록되며 카드의 <strong>여왕 · 약제/병 · 내검 · 메모</strong> 항목에도 반영됩니다.</div>
+      <div class="draft-hint">세부 내용에는 변경·추가 기록만 적고, 누적 기록은 날짜와 함께 남습니다. [기록삭제]를 누르면 즉시 반영됩니다.</div>
 
       <div class="field">
         <label>관리 항목 선택</label>
@@ -806,14 +838,16 @@
         </div>
       </div>
 
+      <div class="card-sync-box" id="focusHiveCardStatusBox"></div>
+
       <div class="field">
         <label for="focusDateInput">처치 / 발생 날짜</label>
         <input type="date" id="focusDateInput" />
       </div>
 
       <div class="field">
-        <label for="focusMemoInput">세부 내용</label>
-        <input type="text" id="focusMemoInput" placeholder="예: 처녀왕 1마리 유입 / 유입 완료 확인" />
+        <label for="focusMemoInput">세부 내용 (변경 및 추가 기록)</label>
+        <input type="text" id="focusMemoInput" placeholder="예: 변경 및 추가 처녀왕 유입 기록" />
       </div>
 
       <div class="modal-actions">
@@ -831,7 +865,7 @@
   <div class="modal-backdrop" id="batchFocusModalBackdrop">
     <div class="modal">
       <h2 id="batchFocusModalTitle" style="font-size:18px; margin-bottom:6px; color:#5b21b6;">📝 봉장 일괄입력 / 기록삭제</h2>
-      <div class="draft-hint">선택한 <strong>관리 항목</strong>에 맞춰 예시 문구와 일괄삭제 목록이 자동으로 바뀝니다. 지울 기록을 누른 뒤 [선택 기록 일괄삭제]를 누르세요.</div>
+      <div class="draft-hint">선택한 항목에 맞춰 카드의 해당 분야(여왕·약제/병·내검·기타/메모)에 바로 반영됩니다. 지울 기록을 누른 뒤 [선택 기록 일괄삭제]를 누르세요.</div>
 
       <div class="field">
         <label>관리 항목 선택</label>
@@ -851,13 +885,13 @@
       </div>
 
       <div class="field">
-        <label for="batchFocusMemoInput">세부 내용 (일괄등록할 내용)</label>
-        <input type="text" id="batchFocusMemoInput" placeholder="예: 처녀왕 1마리 유입 / 유입 완료 확인" />
+        <label for="batchFocusMemoInput">세부 내용 (변경 및 추가 기록)</label>
+        <input type="text" id="batchFocusMemoInput" placeholder="예: 변경 및 추가 처녀왕 유입 기록" />
       </div>
 
       <div class="field">
         <div class="add-entry-row" style="margin-bottom:4px;">
-          <label style="margin-bottom:0;"><span id="batchRecordFilterHeadingLabel">여왕 관련</span> 일괄삭제 목록 (<span id="batchSelectedRecordCountText">0건 선택</span>)</label>
+          <label style="margin-bottom:0;"><span id="batchRecordFilterHeadingLabel">여왕 관련</span> 일괄삭제 목록 (<span id="batchSelectedRecordCountText">0건 선택됨</span>)</label>
           <button type="button" class="mini-btn" id="batchClearRecordSelectionBtn" style="background:#f1f5f9; color:#475569; border-color:#cbd5e1;">기록 선택 해제</button>
         </div>
         <div class="batch-record-list" id="batchRecordListBox"></div>
@@ -889,12 +923,12 @@
     const MAX_BACKUP_FILES = 10;
     const FOCUS_TYPES = ['처녀왕 유입', '왕대 이입', '질병 발생', '약제 처치', '내검 완료', '기타'];
     const FOCUS_PLACEHOLDERS = {
-      '처녀왕 유입': '예: 처녀왕 1마리 유입 / 유입 완료 확인',
-      '왕대 이입': '예: 왕대 1개 이입 / 산란 개시 확인',
-      '질병 발생': '예: 석고병 의심 / 부저병 주의 관찰',
-      '약제 처치': '예: 개미산 1차 투여 / 옥살산 처리',
-      '내검 완료': '예: 소비 5매 내검 완료 / 이상 없음',
-      '기타': '예: 보온재 보강 / 소문 축소'
+      '처녀왕 유입': '예: 변경 및 추가 처녀왕 유입 기록',
+      '왕대 이입': '예: 변경 및 추가 왕대 이입 기록',
+      '질병 발생': '예: 변경 및 추가 질병 발생 기록',
+      '약제 처치': '예: 변경 및 추가 약제처리 기록',
+      '내검 완료': '예: 변경 및 추가 내검 완료 기록',
+      '기타': '예: 변경 및 추가 특이사항 기록'
     };
 
     let state = loadState();
@@ -905,9 +939,10 @@
     let selectedFocusType = '처녀왕 유입';
     let viewMode = 'grid';
     let beekeeperDirHandle = null;
+    let isDeletingSingleFocusRecord = false;
 
     function getPlaceholderForType(typeName) {
-      return FOCUS_PLACEHOLDERS[typeName] || '세부 내용을 입력하세요';
+      return FOCUS_PLACEHOLDERS[typeName] || '예: 변경 및 추가 기록';
     }
 
     function getTodayISO() {
@@ -916,11 +951,53 @@
       return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     }
 
+    function normalizeDateISO(rawDate) {
+      const s = String(rawDate || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$/);
+      if (m) {
+        return `${m[1]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}`;
+      }
+      return getTodayISO();
+    }
+
     function formatShortDate(isoDate) {
-      if (!isoDate || typeof isoDate !== 'string') return '';
-      const parts = isoDate.split('-');
-      if (parts.length !== 3) return isoDate;
+      const normalized = normalizeDateISO(isoDate);
+      const parts = normalized.split('-');
       return `${Number(parts[1])}/${Number(parts[2])}`;
+    }
+
+    function normalizeSpaces(str) {
+      return String(str || '').trim().replace(/\s+/g, ' ');
+    }
+
+    function extractDateAndDetail(rawMemo, fallbackDate) {
+      const text = String(rawMemo || '').trim();
+      const m = text.match(/^(\d{4}-\d{2}-\d{2})\s+(.*)$/);
+      if (m) {
+        return {
+          date: m[1],
+          detail: m[2].trim()
+        };
+      }
+      return {
+        date: normalizeDateISO(fallbackDate),
+        detail: text
+      };
+    }
+
+    function formatHistoryDisplayMemo(recDate, rawMemo) {
+      const cleanMemo = String(rawMemo || '').trim();
+      if (!cleanMemo) return '';
+      if (/^\d{4}-\d{2}-\d{2}\s+/.test(cleanMemo)) {
+        return cleanMemo;
+      }
+      const d = recDate ? normalizeDateISO(recDate) : getTodayISO();
+      return `${d}  ${cleanMemo}`;
+    }
+
+    function getDetailOnlyMemo(rawMemo, fallbackDate) {
+      return extractDateAndDetail(rawMemo, fallbackDate).detail;
     }
 
     function isDiseaseOrTreatmentType(type) {
@@ -943,12 +1020,19 @@
       if (grp === 'queen') return '여왕 관련';
       if (grp === 'treatment') return '약제/병 관련';
       if (grp === 'inspection') return '내검 관련';
-      return '기타';
+      return '기타/메모';
     }
 
     function getActualFocusRecords(h) {
       return Array.isArray(h && h.focusRecords)
-        ? h.focusRecords.filter(r => r && String(r.memo || '').trim().length > 0)
+        ? h.focusRecords
+            .filter(r => r && String(r.memo || '').trim().length > 0)
+            .map((r, i) => ({
+              id: r.id ? String(r.id) : `f-rec-${i}`,
+              type: r.type ? String(r.type) : '기타',
+              date: normalizeDateISO(r.date),
+              memo: String(r.memo || '').trim()
+            }))
         : [];
     }
 
@@ -963,10 +1047,14 @@
         .map((item, idx) => ({
           id: item.id ? String(item.id) : ('f-' + Date.now() + '-' + idx),
           type: item.type ? String(item.type) : '기타',
-          date: item.date ? String(item.date) : getTodayISO(),
+          date: normalizeDateISO(item.date),
           memo: String(item.memo || '').trim()
         }))
-        .sort((a, b) => b.date.localeCompare(a.date));
+        .sort((a, b) => {
+          const dCmp = b.date.localeCompare(a.date);
+          if (dCmp !== 0) return dCmp;
+          return b.id.localeCompare(a.id);
+        });
     }
 
     function createSingleHive(num) {
@@ -997,8 +1085,8 @@
         .sort((a, b) => a.date.localeCompare(b.date));
       if (legacyTreatments.length > 0 && (!treatmentVal.trim() || treatmentVal.trim() === '이상 없음')) {
         const lastT = legacyTreatments[legacyTreatments.length - 1];
-        const m = String(lastT.memo || '').trim();
-        treatmentVal = m || (lastT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
+        const parsed = extractDateAndDetail(lastT.memo, lastT.date);
+        treatmentVal = parsed.detail || (lastT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
       }
 
       const rawNote = (src.note !== undefined && src.note !== null) ? String(src.note) : '';
@@ -1394,12 +1482,13 @@
             }
           });
 
+          const latestBannerMemo = latestFocus ? formatHistoryDisplayMemo(latestFocus.date, latestFocus.memo) : '';
           focusBannerHtml = `
             <div class="focus-banner">
               <div class="focus-banner-top">
                 <span>📌 ${cardSummaryParts.join(' · ')}</span>
               </div>
-              ${latestFocus && latestFocus.memo ? `<div class="focus-banner-note">${latestFocus.memo}</div>` : ''}
+              ${latestBannerMemo ? `<div class="focus-banner-note">${latestBannerMemo}</div>` : ''}
             </div>
           `;
         }
@@ -1465,11 +1554,15 @@
 
     let draftRecords = [];
     let originalSavedIds = new Set();
+    let originalSavedSnapshot = new Map();
     let currentEditingRecId = null;
+    let currentInitialMemo = '';
+    let currentInitialDate = '';
+    let hasUserModifiedInputs = false;
 
     function formatElapsedTag(isoDate) {
-      if (!isoDate) return '';
-      const parts = isoDate.split('-').map(Number);
+      const normalized = normalizeDateISO(isoDate);
+      const parts = normalized.split('-').map(Number);
       if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
       const target = new Date(parts[0], parts[1] - 1, parts[2]);
       const now = new Date();
@@ -1480,28 +1573,38 @@
       return `D${diffDays}`;
     }
 
-    function applyFocusRecordToHiveFields(h, rec) {
+    function applyFocusRecordToHiveFields(h, rec, options = {}) {
       if (!h || !rec) return;
+      const fromBatch = Boolean(options.fromBatch);
       const type = String(rec.type || '');
       const memo = String(rec.memo || '').trim();
-      const shortDate = formatShortDate(rec.date || getTodayISO());
+      const parsed = extractDateAndDetail(memo, rec.date);
+      const detailVal = parsed.detail || memo;
+      const shortDate = formatShortDate(parsed.date || rec.date || getTodayISO());
 
       if (type === '처녀왕 유입') {
         h.queen = '처녀왕';
-      } else if (type === '왕대 이입') {
+        return;
+      }
+      if (type === '왕대 이입') {
         h.queen = '왕대 발견';
-      } else if (type === '질병 발생') {
-        h.treatment = memo || '질병 의심(주의)';
         return;
-      } else if (type === '약제 처치') {
-        h.treatment = memo || '약제 처치';
+      }
+      if (type === '질병 발생') {
+        h.treatment = detailVal || '질병 의심(주의)';
         return;
-      } else if (type === '내검 완료') {
+      }
+      if (type === '약제 처치') {
+        h.treatment = detailVal || '약제 처치';
+        return;
+      }
+      if (type === '내검 완료') {
         h.inspection = '불필요';
+        return;
       }
 
-      if (memo) {
-        const entryLine = `[${shortDate} ${type}] ${memo}`;
+      if (detailVal) {
+        const entryLine = fromBatch ? detailVal : `[${shortDate} ${type}] ${detailVal}`;
         const existingNote = String(h.note || '').trim();
         const lines = existingNote ? existingNote.split('\n').map(s => s.trim()).filter(Boolean) : [];
         if (!lines.includes(entryLine)) {
@@ -1517,28 +1620,50 @@
       removedRecs.forEach(rem => {
         const type = String(rem.type || '');
         const memo = String(rem.memo || '').trim();
-        const shortDate = formatShortDate(rem.date || getTodayISO());
+        const parsed = extractDateAndDetail(memo, rem.date);
+        const detailVal = parsed.detail || memo;
+        const shortDate = formatShortDate(parsed.date || rem.date || getTodayISO());
 
-        if (memo) {
-          const entryLine = `[${shortDate} ${type}] ${memo}`;
+        if (memo || detailVal) {
+          const entryLine = `[${shortDate} ${type}] ${detailVal}`;
           const lines = String(h.note || '')
             .split('\n')
             .map(s => s.trim())
             .filter(Boolean)
-            .filter(line => line !== entryLine && line !== memo);
+            .filter(line => line !== entryLine && line !== memo && line !== detailVal);
           h.note = lines.join('\n');
+        }
+
+        if (isQueenRelatedType(type)) {
+          const remainingQueens = (Array.isArray(h.focusRecords) ? h.focusRecords : [])
+            .filter(r => isQueenRelatedType(r.type))
+            .sort((a, b) => normalizeDateISO(b.date).localeCompare(normalizeDateISO(a.date)));
+          if (remainingQueens.length > 0) {
+            h.queen = remainingQueens[0].type === '처녀왕 유입' ? '처녀왕' : '왕대 발견';
+          } else if (
+            (type === '처녀왕 유입' && h.queen === '처녀왕') ||
+            (type === '왕대 이입' && h.queen === '왕대 발견')
+          ) {
+            h.queen = '정상 산란';
+          }
         }
 
         if (isDiseaseOrTreatmentType(type)) {
           const curTr = String(h.treatment || '').trim();
           const defaultLabel = type === '질병 발생' ? '질병 의심(주의)' : '약제 처치';
-          if (curTr === memo || curTr === defaultLabel || curTr.includes(memo)) {
+          if (
+            curTr === memo ||
+            curTr === detailVal ||
+            curTr === defaultLabel ||
+            (detailVal && curTr.includes(detailVal))
+          ) {
             const remainingTreatments = (Array.isArray(h.focusRecords) ? h.focusRecords : [])
               .filter(r => isDiseaseOrTreatmentType(r.type))
-              .sort((a, b) => b.date.localeCompare(a.date));
+              .sort((a, b) => normalizeDateISO(b.date).localeCompare(normalizeDateISO(a.date)));
             if (remainingTreatments.length > 0) {
               const latestT = remainingTreatments[0];
-              h.treatment = String(latestT.memo || '').trim() || (latestT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
+              const latestParsed = extractDateAndDetail(latestT.memo, latestT.date);
+              h.treatment = latestParsed.detail || (latestT.type === '질병 발생' ? '질병 의심(주의)' : '약제 처치');
             } else {
               h.treatment = '이상 없음';
             }
@@ -1551,8 +1676,8 @@
       return (Array.isArray(recs) ? recs : []).map((r, i) => ({
         id: r.id ? String(r.id) : ('f-' + Date.now() + '-' + i),
         type: r.type ? String(r.type) : '기타',
-        date: r.date ? String(r.date) : getTodayISO(),
-        memo: r.memo !== undefined && r.memo !== null ? String(r.memo) : ''
+        date: normalizeDateISO(r.date),
+        memo: r.memo !== undefined && r.memo !== null ? String(r.memo).trim() : ''
       }));
     }
 
@@ -1560,22 +1685,68 @@
       const matched = (list || [])
         .filter(r => r.type === typeName)
         .sort((a, b) => {
-          const dCmp = b.date.localeCompare(a.date);
+          const dCmp = normalizeDateISO(b.date).localeCompare(normalizeDateISO(a.date));
           if (dCmp !== 0) return dCmp;
           return b.id.localeCompare(a.id);
         });
       return matched.length > 0 ? matched[0] : null;
     }
 
-    function commitCurrentInputsToDraft() {
-      const dateVal = document.getElementById('focusDateInput').value || getTodayISO();
-      const memoVal = String(document.getElementById('focusMemoInput').value || '').trim();
+    function renderFocusHiveCardStatus(h, typeName) {
+      const box = document.getElementById('focusHiveCardStatusBox');
+      if (!box || !h) return;
 
-      if (!memoVal) {
+      const noteStr = String(h.note || '').trim();
+      const rows = [];
+
+      if (isQueenRelatedType(typeName)) {
+        rows.push({ key: '카드 여왕', val: h.queen || '정상 산란' });
+        rows.push({ key: '기타/메모', val: noteStr || '메모 없음' });
+      } else if (isDiseaseOrTreatmentType(typeName)) {
+        rows.push({ key: '카드 약제/병', val: h.treatment || '이상 없음' });
+        rows.push({ key: '기타/메모', val: noteStr || '메모 없음' });
+      } else if (typeName === '내검 완료') {
+        rows.push({ key: '카드 내검', val: h.inspection || '불필요' });
+        rows.push({ key: '기타/메모', val: noteStr || '메모 없음' });
+      } else {
+        rows.push({ key: '카드 여왕', val: h.queen || '정상 산란' });
+        rows.push({ key: '카드 약제/병', val: h.treatment || '이상 없음' });
+        rows.push({ key: '기타/메모', val: noteStr || '메모 없음' });
+      }
+
+      box.innerHTML = `
+        <div class="card-sync-title">🃏 ${h.num}번 카드 연동 데이터 (${typeName})</div>
+        ${rows.map(r => `
+          <div class="card-sync-row">
+            <span class="card-sync-key">${r.key}</span>
+            <span class="card-sync-val">${r.val}</span>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    function hasInputChangedFromInitial(dateVal, memoVal) {
+      if (!hasUserModifiedInputs) return false;
+      if (normalizeSpaces(memoVal) !== normalizeSpaces(currentInitialMemo)) return true;
+      if (normalizeDateISO(dateVal) !== normalizeDateISO(currentInitialDate)) return true;
+      return false;
+    }
+
+    function commitCurrentInputsToDraft() {
+      if (isDeletingSingleFocusRecord) return;
+
+      const dateVal = normalizeDateISO(document.getElementById('focusDateInput').value || getTodayISO());
+      const detailVal = getDetailOnlyMemo(document.getElementById('focusMemoInput').value, dateVal);
+
+      if (!detailVal) {
         if (currentEditingRecId && !originalSavedIds.has(currentEditingRecId)) {
           draftRecords = draftRecords.filter(r => r.id !== currentEditingRecId);
           currentEditingRecId = null;
         }
+        return;
+      }
+
+      if (!hasInputChangedFromInitial(dateVal, detailVal)) {
         return;
       }
 
@@ -1584,7 +1755,7 @@
           id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           type: selectedFocusType,
           date: dateVal,
-          memo: memoVal
+          memo: detailVal
         };
         draftRecords.push(newRec);
         currentEditingRecId = newRec.id;
@@ -1595,19 +1766,22 @@
       if (!existing) return;
 
       if (originalSavedIds.has(existing.id)) {
-        if (existing.date !== dateVal || existing.memo !== memoVal) {
+        const origSnap = originalSavedSnapshot.get(existing.id);
+        const origMemo = origSnap ? getDetailOnlyMemo(origSnap.memo, origSnap.date) : getDetailOnlyMemo(existing.memo, existing.date);
+        const origDate = origSnap ? origSnap.date : existing.date;
+        if (normalizeDateISO(origDate) !== dateVal || normalizeSpaces(origMemo) !== normalizeSpaces(detailVal)) {
           const newRec = {
             id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
             type: selectedFocusType,
             date: dateVal,
-            memo: memoVal
+            memo: detailVal
           };
           draftRecords.push(newRec);
           currentEditingRecId = newRec.id;
         }
       } else {
         existing.date = dateVal;
-        existing.memo = memoVal;
+        existing.memo = detailVal;
       }
     }
 
@@ -1618,10 +1792,21 @@
       });
 
       currentEditingRecId = null;
-      document.getElementById('focusDateInput').value = getTodayISO();
+      hasUserModifiedInputs = false;
+
+      const apiary = getCurrentApiary();
+      const h = apiary && apiary.hives ? apiary.hives[focusHiveIndex] : null;
+      const todayIso = getTodayISO();
+
+      document.getElementById('focusDateInput').value = todayIso;
       const memoEl = document.getElementById('focusMemoInput');
       memoEl.value = '';
       memoEl.placeholder = getPlaceholderForType(selectedFocusType);
+
+      currentInitialDate = todayIso;
+      currentInitialMemo = '';
+
+      renderFocusHiveCardStatus(h, selectedFocusType);
     }
 
     function openFocusModal(idx) {
@@ -1633,15 +1818,20 @@
       document.getElementById('focusModalTitle').textContent = `📌 ${apiary.name} - ${h.num}번 집중관리`;
       draftRecords = cloneRecords(h.focusRecords).filter(r => String(r.memo || '').trim().length > 0);
       originalSavedIds = new Set(draftRecords.map(r => r.id));
+      originalSavedSnapshot = new Map(
+        draftRecords.map(r => [r.id, { date: normalizeDateISO(r.date), memo: String(r.memo || '').trim() }])
+      );
       currentEditingRecId = null;
 
-      const records = draftRecords;
-      const initialType = (records.length > 0 && FOCUS_TYPES.includes(records[0].type))
-        ? records[0].type
-        : FOCUS_TYPES[0];
+      let initialType = FOCUS_TYPES[0];
+      if (isDiseaseHive(h)) {
+        initialType = '약제 처치';
+      } else if (draftRecords.length > 0 && FOCUS_TYPES.includes(draftRecords[0].type)) {
+        initialType = draftRecords[0].type;
+      }
 
       loadInputsForCategory(initialType);
-      renderFocusTimeline(draftRecords, h.focusActive, false);
+      renderFocusTimeline(draftRecords, draftRecords.length > 0, false);
       document.getElementById('focusModalBackdrop').style.display = 'flex';
     }
 
@@ -1656,8 +1846,69 @@
       }
     }
 
+    function deleteSingleFocusRecordImmediately(recId) {
+      const apiary = getCurrentApiary();
+      const h = apiary && apiary.hives ? apiary.hives[focusHiveIndex] : null;
+      if (!h || !recId) return;
+
+      isDeletingSingleFocusRecord = true;
+      try {
+        const targetToRemove = draftRecords.filter(r => r.id === recId);
+        draftRecords = draftRecords.filter(r => r.id !== recId);
+        originalSavedIds.delete(recId);
+        originalSavedSnapshot.delete(recId);
+
+        if (currentEditingRecId === recId) {
+          currentEditingRecId = null;
+          hasUserModifiedInputs = false;
+          const todayIso = getTodayISO();
+          document.getElementById('focusDateInput').value = todayIso;
+          document.getElementById('focusMemoInput').value = '';
+          currentInitialDate = todayIso;
+          currentInitialMemo = '';
+        }
+
+        const cleaned = draftRecords
+          .map(r => ({
+            id: r.id,
+            type: r.type,
+            date: normalizeDateISO(r.date),
+            memo: String(r.memo || '').trim()
+          }))
+          .filter(r => r.memo.length > 0)
+          .sort((a, b) => {
+            const dCmp = b.date.localeCompare(a.date);
+            if (dCmp !== 0) return dCmp;
+            return b.id.localeCompare(a.id);
+          });
+
+        h.focusRecords = cleaned;
+        if (targetToRemove.length > 0) {
+          revertRemovedFocusRecordsOnHive(h, targetToRemove);
+        }
+        h.focusActive = cleaned.length > 0;
+        h.updatedAt = new Date().toISOString();
+
+        draftRecords = cloneRecords(h.focusRecords);
+        originalSavedIds = new Set(draftRecords.map(r => r.id));
+        originalSavedSnapshot = new Map(
+          draftRecords.map(r => [r.id, { date: normalizeDateISO(r.date), memo: String(r.memo || '').trim() }])
+        );
+
+        saveState();
+        renderFocusHiveCardStatus(h, selectedFocusType);
+        renderFocusTimeline(draftRecords, h.focusActive, false);
+      } finally {
+        setTimeout(() => {
+          isDeletingSingleFocusRecord = false;
+        }, 0);
+      }
+    }
+
     function renderFocusTimeline(list, isActive, scrollToTimeline = false) {
-      const allRecords = (Array.isArray(list) ? list : []).filter(r => String(r.memo || '').trim().length > 0);
+      const allRecords = (Array.isArray(list) ? list : [])
+        .filter(r => String(r.memo || '').trim().length > 0)
+        .map(r => ({ ...r, date: normalizeDateISO(r.date) }));
 
       const clearBtn = document.getElementById('clearFocusHiveBtn');
       clearBtn.style.display = (isActive || allRecords.length > 0) ? 'inline-block' : 'none';
@@ -1671,8 +1922,13 @@
           return b.id.localeCompare(a.id);
         });
 
+      const otherRecordsCount = allRecords.filter(r => r.type !== selectedFocusType).length;
+
       if (!filteredRecords.length) {
-        allBox.innerHTML = `<div class="focus-cum-body" style="color:#64748b; padding:6px 2px;">아직 누적된 '${selectedFocusType}' 기록이 없습니다. 날짜와 세부내용을 입력한 뒤 [전체 저장]을 누르세요.</div>`;
+        const extraNote = otherRecordsCount > 0
+          ? `<div style="margin-top:4px; color:#5b21b6; font-weight:700;">다른 항목에 누적 기록 ${otherRecordsCount}건이 있습니다. 위 항목 버튼을 눌러 확인하세요.</div>`
+          : '';
+        allBox.innerHTML = `<div class="focus-cum-body" style="color:#64748b; padding:6px 2px;">아직 누적된 '${selectedFocusType}' 기록이 없습니다. 날짜와 세부내용을 입력한 뒤 [전체 저장]을 누르세요.${extraNote}</div>`;
         return;
       }
 
@@ -1680,13 +1936,14 @@
 
       const itemsHtml = filteredRecords.map((rec) => {
         const elapsed = formatElapsedTag(rec.date);
+        const historyMemoText = formatHistoryDisplayMemo(rec.date, rec.memo);
         return `
           <div class="focus-cum-item" data-edit-rec-id="${rec.id}" style="cursor:pointer;">
             <div class="focus-cum-top">
               <span>${rec.date}${elapsed ? ` (${elapsed})` : ''}</span>
               <button type="button" class="focus-log-del" data-rec-id="${rec.id}">기록삭제</button>
             </div>
-            <div class="focus-cum-body">${rec.memo}</div>
+            <div class="focus-cum-body">${historyMemoText}</div>
           </div>
         `;
       }).join('');
@@ -1699,24 +1956,28 @@
           const targetRec = draftRecords.find(r => r.id === targetId);
           if (!targetRec) return;
           currentEditingRecId = targetRec.id;
-          document.getElementById('focusDateInput').value = targetRec.date || getTodayISO();
-          document.getElementById('focusMemoInput').value = targetRec.memo || '';
+          hasUserModifiedInputs = false;
+          const todayIso = getTodayISO();
+          const detailOnly = getDetailOnlyMemo(targetRec.memo, targetRec.date);
+          document.getElementById('focusDateInput').value = todayIso;
+          document.getElementById('focusMemoInput').value = detailOnly;
+          currentInitialDate = todayIso;
+          currentInitialMemo = detailOnly;
           document.getElementById('focusMemoInput').focus();
         };
       });
 
       allBox.querySelectorAll('.focus-log-del').forEach(btn => {
+        btn.onmousedown = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          isDeletingSingleFocusRecord = true;
+        };
         btn.onclick = (ev) => {
+          ev.preventDefault();
           ev.stopPropagation();
           const recId = btn.dataset.recId;
-          draftRecords = draftRecords.filter(r => r.id !== recId);
-          originalSavedIds.delete(recId);
-          if (currentEditingRecId === recId) {
-            currentEditingRecId = null;
-            document.getElementById('focusDateInput').value = getTodayISO();
-            document.getElementById('focusMemoInput').value = '';
-          }
-          renderFocusTimeline(draftRecords, draftRecords.length > 0, true);
+          deleteSingleFocusRecordImmediately(recId);
         };
       });
 
@@ -1731,64 +1992,27 @@
       btn.onclick = () => {
         commitCurrentInputsToDraft();
         loadInputsForCategory(btn.dataset.type);
-        const apiary = getCurrentApiary();
-        const h = apiary.hives[focusHiveIndex];
-        renderFocusTimeline(draftRecords, h ? h.focusActive : false, false);
+        renderFocusTimeline(draftRecords, draftRecords.length > 0, false);
       };
     });
 
-    function ensureDraftRecordOnEdit() {
-      const dateVal = document.getElementById('focusDateInput').value || getTodayISO();
-      const memoVal = String(document.getElementById('focusMemoInput').value || '').trim();
-
-      if (!memoVal) {
-        if (currentEditingRecId && !originalSavedIds.has(currentEditingRecId)) {
-          draftRecords = draftRecords.filter(r => r.id !== currentEditingRecId);
-          currentEditingRecId = null;
-        }
-        return;
-      }
-
-      if (!currentEditingRecId) {
-        const newRec = {
-          id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-          type: selectedFocusType,
-          date: dateVal,
-          memo: memoVal
-        };
-        draftRecords.push(newRec);
-        currentEditingRecId = newRec.id;
-        return;
-      }
-
-      const existing = draftRecords.find(r => r.id === currentEditingRecId);
-      if (!existing) return;
-
-      if (originalSavedIds.has(existing.id)) {
-        if (existing.date !== dateVal || existing.memo !== memoVal) {
-          const newRec = {
-            id: 'f-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            type: selectedFocusType,
-            date: dateVal,
-            memo: memoVal
-          };
-          draftRecords.push(newRec);
-          currentEditingRecId = newRec.id;
-        }
-      } else {
-        existing.date = dateVal;
-        existing.memo = memoVal;
-      }
+    function handleFocusFieldInput() {
+      if (isDeletingSingleFocusRecord) return;
+      hasUserModifiedInputs = true;
+      commitCurrentInputsToDraft();
     }
 
-    document.getElementById('focusDateInput').oninput = ensureDraftRecordOnEdit;
-    document.getElementById('focusDateInput').onchange = ensureDraftRecordOnEdit;
-    document.getElementById('focusMemoInput').oninput = ensureDraftRecordOnEdit;
+    document.getElementById('focusDateInput').oninput = handleFocusFieldInput;
+    document.getElementById('focusDateInput').onchange = handleFocusFieldInput;
+    document.getElementById('focusMemoInput').oninput = handleFocusFieldInput;
 
     document.getElementById('closeFocusModalBtn').onclick = () => {
       draftRecords = [];
       originalSavedIds.clear();
+      originalSavedSnapshot.clear();
       currentEditingRecId = null;
+      hasUserModifiedInputs = false;
+      isDeletingSingleFocusRecord = false;
       document.getElementById('focusModalBackdrop').style.display = 'none';
     };
 
@@ -1799,11 +2023,12 @@
 
       commitCurrentInputsToDraft();
 
+      const prevRecords = getActualFocusRecords(h);
       const cleaned = draftRecords
         .map(r => ({
           id: r.id,
           type: r.type,
-          date: r.date || getTodayISO(),
+          date: normalizeDateISO(r.date),
           memo: String(r.memo || '').trim()
         }))
         .filter(r => r.memo.length > 0)
@@ -1813,22 +2038,35 @@
           return b.id.localeCompare(a.id);
         });
 
-      const newOrUpdated = cleaned
-        .filter(r => !originalSavedIds.has(r.id))
-        .sort((a, b) => {
-          const dCmp = a.date.localeCompare(b.date);
-          if (dCmp !== 0) return dCmp;
-          return a.id.localeCompare(b.id);
-        });
+      const keptIds = new Set(cleaned.map(r => r.id));
+      const deletedRecords = prevRecords.filter(r => !keptIds.has(r.id));
+      const addedRecords = cleaned.filter(r => !originalSavedIds.has(r.id));
 
-      newOrUpdated.forEach(rec => applyFocusRecordToHiveFields(h, rec));
+      if (deletedRecords.length === 0 && addedRecords.length === 0) {
+        return;
+      }
 
       h.focusRecords = cleaned;
+      if (deletedRecords.length > 0) {
+        revertRemovedFocusRecordsOnHive(h, deletedRecords);
+      }
+
+      const sortedAdded = addedRecords.sort((a, b) => {
+        const dCmp = a.date.localeCompare(b.date);
+        if (dCmp !== 0) return dCmp;
+        return a.id.localeCompare(b.id);
+      });
+
+      sortedAdded.forEach(rec => applyFocusRecordToHiveFields(h, rec, { fromBatch: false }));
+
       h.focusActive = cleaned.length > 0;
       h.updatedAt = new Date().toISOString();
 
       draftRecords = cloneRecords(h.focusRecords);
       originalSavedIds = new Set(draftRecords.map(r => r.id));
+      originalSavedSnapshot = new Map(
+        draftRecords.map(r => [r.id, { date: normalizeDateISO(r.date), memo: String(r.memo || '').trim() }])
+      );
       loadInputsForCategory(selectedFocusType);
 
       saveState();
@@ -1841,12 +2079,17 @@
       if (!h) return;
 
       if (confirm(`${h.num}번 벌통의 집중관리 표시와 누적 기록을 모두 지우고 해제할까요?`)) {
+        const removedAll = getActualFocusRecords(h);
         h.focusRecords = [];
         h.focusActive = false;
+        revertRemovedFocusRecordsOnHive(h, removedAll);
         h.updatedAt = new Date().toISOString();
         draftRecords = [];
         originalSavedIds.clear();
+        originalSavedSnapshot.clear();
         currentEditingRecId = null;
+        hasUserModifiedInputs = false;
+        isDeletingSingleFocusRecord = false;
         document.getElementById('focusModalBackdrop').style.display = 'none';
         saveState();
       }
@@ -1889,45 +2132,49 @@
         const h = apiary.hives[idx];
         if (!h) return;
 
-        if (Array.isArray(h.focusRecords)) {
-          h.focusRecords.forEach(r => {
-            const memo = String(r && r.memo ? r.memo : '').trim();
-            if (!memo) return;
-            const type = String(r.type || '기타');
-            if (getBatchCategoryGroup(type) !== activeGroup) return;
-            const date = String(r.date || '');
-            const key = `${type}||${date}||${memo}`;
-            if (!groupMap.has(key)) {
-              groupMap.set(key, {
-                key,
-                type,
-                date,
-                memo,
-                hiveNums: []
-              });
-            }
+        const recs = getActualFocusRecords(h);
+        recs.forEach(r => {
+          const memo = String(r.memo || '').trim();
+          if (!memo) return;
+          const type = String(r.type || '기타');
+          if (getBatchCategoryGroup(type) !== activeGroup) return;
+          const date = normalizeDateISO(r.date);
+          const key = `${type}||${date}||${memo}`;
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              key,
+              type,
+              date,
+              memo,
+              hiveNums: []
+            });
+          }
+          if (!groupMap.get(key).hiveNums.includes(`${h.num}번`)) {
             groupMap.get(key).hiveNums.push(`${h.num}번`);
-          });
-        }
+          }
+        });
 
         if (activeGroup === 'treatment') {
           const tr = String(h.treatment || '').trim();
           if (tr && tr !== '이상 없음') {
-            const alreadyIncluded = Array.from(groupMap.values()).some(
-              item => item.memo === tr && item.hiveNums.includes(`${h.num}번`)
+            const alreadyInFocus = recs.some(
+              r => isDiseaseOrTreatmentType(r.type) && extractDateAndDetail(r.memo, r.date).detail === tr
             );
-            if (!alreadyIncluded) {
-              const key = `약제 처치||||${tr}`;
+            if (!alreadyInFocus) {
+              const fallbackDate = normalizeDateISO(h.updatedAt ? String(h.updatedAt).slice(0, 10) : getTodayISO());
+              const key = `약제 처치||${fallbackDate}||${tr}`;
               if (!groupMap.has(key)) {
                 groupMap.set(key, {
                   key,
                   type: '약제 처치',
-                  date: '',
+                  date: fallbackDate,
                   memo: tr,
                   hiveNums: []
                 });
               }
-              groupMap.get(key).hiveNums.push(`${h.num}번`);
+              if (!groupMap.get(key).hiveNums.includes(`${h.num}번`)) {
+                groupMap.get(key).hiveNums.push(`${h.num}번`);
+              }
             }
           }
         }
@@ -1952,7 +2199,7 @@
       updateBatchRecordCountText();
 
       if (!batchGroupedRecords.length) {
-        container.innerHTML = `<div class="batch-rec-sub" style="padding:8px 4px; text-align:center;">선택한 벌통에 '${getBatchCategoryLabel(batchSelectedType)}' 기록이 없습니다.</div>`;
+        container.innerHTML = `<div class="batch-rec-sub" style="padding:8px 4px; text-align:center;">선택한 벌통에 '${getBatchCategoryLabel(batchSelectedType)}' 과거 기록이 없습니다.</div>`;
         return;
       }
 
@@ -1961,13 +2208,15 @@
         const hivesText = item.hiveNums.length > 8
           ? `${item.hiveNums.slice(0, 8).join(', ')} 외 ${item.hiveNums.length - 8}군`
           : item.hiveNums.join(', ');
+        const elapsed = formatElapsedTag(item.date);
+        const historyMemoText = formatHistoryDisplayMemo(item.date, item.memo);
         return `
           <div class="batch-rec-card ${isSel ? 'selected' : ''}" data-rec-key="${encodeURIComponent(item.key)}">
             <div class="batch-rec-top">
-              <span>${isSel ? '☑' : '☐'} [${item.type}] ${item.date || '날짜 미기재'}</span>
+              <span>${isSel ? '☑' : '☐'} [${item.type}] ${item.date}${elapsed ? ` (${elapsed})` : ''}</span>
               <span>${item.hiveNums.length}군 포함</span>
             </div>
-            <div class="batch-rec-memo">${item.memo}</div>
+            <div class="batch-rec-memo">${historyMemoText}</div>
             <div class="batch-rec-sub">대상: ${hivesText}</div>
           </div>
         `;
@@ -2063,9 +2312,17 @@
         return;
       }
 
-      const dateVal = document.getElementById('batchFocusDateInput').value || getTodayISO();
+      const dateVal = normalizeDateISO(document.getElementById('batchFocusDateInput').value);
       const rawMemo = String(document.getElementById('batchFocusMemoInput').value || '').trim();
-      const memoVal = rawMemo || `${batchSelectedType} 일괄등록`;
+      if (!rawMemo) {
+        alert('세부 내용을 입력해 주세요.');
+        return;
+      }
+      const memoVal = getDetailOnlyMemo(rawMemo, dateVal);
+      if (!memoVal) {
+        alert('세부 내용을 입력해 주세요.');
+        return;
+      }
       const nowIso = new Date().toISOString();
       const baseTs = Date.now();
 
@@ -2079,14 +2336,15 @@
           date: dateVal,
           memo: memoVal
         };
-        applyFocusRecordToHiveFields(h, newRec);
-        if (!Array.isArray(h.focusRecords)) h.focusRecords = [];
-        h.focusRecords.unshift(newRec);
-        h.focusRecords.sort((a, b) => {
+        applyFocusRecordToHiveFields(h, newRec, { fromBatch: true });
+        const existingRecs = getActualFocusRecords(h);
+        existingRecs.unshift(newRec);
+        existingRecs.sort((a, b) => {
           const dCmp = b.date.localeCompare(a.date);
           if (dCmp !== 0) return dCmp;
           return b.id.localeCompare(a.id);
         });
+        h.focusRecords = existingRecs;
         h.focusActive = true;
         h.updatedAt = nowIso;
         count += 1;
@@ -2094,7 +2352,7 @@
 
       document.getElementById('batchFocusModalBackdrop').style.display = 'none';
       saveState();
-      alert(`${apiary.name} ${count}군에 [${batchSelectedType}] 기록을 일괄 저장하고 누적란에 반영했습니다.`);
+      alert(`${apiary.name} ${count}군 카드의 [${getBatchCategoryLabel(batchSelectedType)}] 항목에 일괄 반영했습니다.`);
     };
 
     document.getElementById('batchDeleteMatchingRecordsBtn').onclick = () => {
@@ -2111,7 +2369,7 @@
       }
 
       const summaryLabels = selectedItems
-        .map(it => `[${it.type} · ${it.memo}]`)
+        .map(it => `[${it.type} · ${formatHistoryDisplayMemo(it.date, it.memo)}]`)
         .join(', ');
 
       const previewPlan = [];
@@ -2120,22 +2378,22 @@
       batchSelectedIndices.forEach(idx => {
         const h = apiary.hives[idx];
         if (!h) return;
-        const recs = Array.isArray(h.focusRecords) ? h.focusRecords : [];
+        const recs = getActualFocusRecords(h);
         const removedHere = recs.filter(r => {
-          const memo = String(r && r.memo ? r.memo : '').trim();
-          const type = String(r && r.type ? r.type : '기타');
-          const date = String(r && r.date ? r.date : '');
+          const memo = String(r.memo || '').trim();
+          const type = String(r.type || '기타');
+          const date = normalizeDateISO(r.date);
           const key = `${type}||${date}||${memo}`;
           return batchSelectedRecordKeys.has(key);
         });
 
         const matchedTreatments = selectedItems.filter(it =>
           isDiseaseOrTreatmentType(it.type) &&
-          String(h.treatment || '').trim() === it.memo
+          String(h.treatment || '').trim() === extractDateAndDetail(it.memo, it.date).detail
         );
 
         if (removedHere.length > 0 || matchedTreatments.length > 0) {
-          previewPlan.push({ h, removedHere, matchedTreatments });
+          previewPlan.push({ h, recs, removedHere, matchedTreatments });
           totalRemoved += Math.max(removedHere.length, matchedTreatments.length);
         }
       });
@@ -2150,11 +2408,11 @@
       }
 
       const nowIso = new Date().toISOString();
-      previewPlan.forEach(({ h, removedHere, matchedTreatments }) => {
-        const kept = (Array.isArray(h.focusRecords) ? h.focusRecords : []).filter(r => {
-          const memo = String(r && r.memo ? r.memo : '').trim();
-          const type = String(r && r.type ? r.type : '기타');
-          const date = String(r && r.date ? r.date : '');
+      previewPlan.forEach(({ h, recs, removedHere, matchedTreatments }) => {
+        const kept = recs.filter(r => {
+          const memo = String(r.memo || '').trim();
+          const type = String(r.type || '기타');
+          const date = normalizeDateISO(r.date);
           const key = `${type}||${date}||${memo}`;
           return !batchSelectedRecordKeys.has(key);
         });
@@ -2170,7 +2428,7 @@
 
       document.getElementById('batchFocusModalBackdrop').style.display = 'none';
       saveState();
-      alert(`${previewPlan.length}군에서 선택한 기록을 일괄 삭제하고 카드 표시를 정리했습니다.`);
+      alert(`${previewPlan.length}군에서 선택한 기록을 일괄 삭제하고 각 카드 항목을 정리했습니다.`);
     };
 
     function openSingleBox(targetId) {
