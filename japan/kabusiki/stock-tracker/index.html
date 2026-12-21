@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>보유종목 일일 평가 기록장</title>
+  <style>
+    :root { --bg: #f6f8fa; --card: #fff; --line: #d8dee4; --up: #d32f2f; --down: #1565c0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); margin: 0; padding: 16px; color: #1f2328; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    .sub { font-size: 13px; color: #57606a; margin-bottom: 12px; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fbfcfd; }
+    .kpi label { font-size: 12px; color: #57606a; display: block; margin-bottom: 4px; }
+    .kpi .val { font-size: 17px; font-weight: 700; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, button { padding: 7px 10px; font-size: 14px; border: 1px solid #c9d1d9; border-radius: 6px; }
+    input[type="number"] { width: 110px; text-align: right; }
+    button { background: #24292f; color: #fff; cursor: pointer; border-color: #24292f; }
+    button.ghost { background: #fff; color: #24292f; }
+    button.danger { background: #fff; color: #cf222e; border-color: #cf222e; padding: 4px 8px; font-size: 12px; }
+    .table-box { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 820px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: right; }
+    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+    .up { color: var(--up); font-weight: 600; }
+    .down { color: var(--down); font-weight: 600; }
+    .loss-box { border-color: #f5c2c7; background: #fff5f5; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>보유종목 일일 평가 기록장 (16:00 종가 기준)</h1>
+    <div class="sub" id="statusText">최신 종가 데이터 확인 중...</div>
+    <div class="summary">
+      <div class="kpi">
+        <label>총투자액 (직접 입력, 원)</label>
+        <input id="myCapital" type="number" step="1000" style="width:100%; box-sizing:border-box;" placeholder="예: 100000000" />
+      </div>
+      <div class="kpi">
+        <label>예수금 (직접 입력, 원)</label>
+        <input id="myCash" type="number" step="1000" style="width:100%; box-sizing:border-box;" placeholder="예: 5000000" />
+      </div>
+      <div class="kpi"><label>사들인 단가총액 (수량×구입단가)</label><div class="val" id="sumCost">0원</div></div>
+      <div class="kpi"><label>사들인 단가총액 + 예수금</label><div class="val" id="costPlusCash">0원</div></div>
+      <div class="kpi loss-box">
+        <label>손실액 [총투자액 - (단가총액+예수금)]</label>
+        <div class="val up" id="shortfallLoss">0원</div>
+      </div>
+      <div class="kpi"><label>초과액 (차액 음수 시)</label><div class="val" id="surplusAmt">0원</div></div>
+      <div class="kpi"><label>16:00 기준 평가금액</label><div class="val" id="sumEval">0원</div></div>
+      <div class="kpi"><label>참고: 총자산 (평가금액+예수금)</label><div class="val" id="totalAsset">0원</div></div>
+      <div class="kpi"><label>참고: 종목 평가손익 (수익률)</label><div class="val" id="sumProfit">0원 (0.00%)</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <input id="newName" type="text" placeholder="종목명" />
+      <input id="newSymbol" type="text" placeholder="티커 (예: 005930.KS)" />
+      <button id="addBtn">+ 보유종목 추가</button>
+      <button id="reloadPriceBtn" class="ghost">최신 종가 다시 불러오기</button>
+      <button id="exportBtn" class="ghost">내 입력값 JSON 백업</button>
+      <input id="importInput" type="file" accept=".json" style="width:auto;" />
+    </div>
+  </div>
+
+  <div class="card table-box">
+    <table>
+      <thead>
+        <tr>
+          <th>종목명</th><th>티커</th><th>보유수량</th><th>구입단가(원)</th>
+          <th>16:00 종가(원)</th><th>매입금액</th><th>평가금액</th><th>손익(수익률)</th><th>삭제</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const STORE_KEY = "my_portfolio_v1";
+  const DEFAULT_HOLDINGS = [
+    { name: "SK하이닉스", symbol: "000660.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "현대차", symbol: "005380.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "삼성전자", symbol: "005930.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "삼양바이오팜", symbol: "0120G0.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "KoAct글로벌AI메모리반도체액티브", symbol: "0174B0.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "LG전자", symbol: "066570.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "KODEX 200", symbol: "069500.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "KODEX레버리지", symbol: "122630.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "인투셀", symbol: "287840.KQ", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "SK스퀘어", symbol: "402340.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "SK이터닉스", symbol: "475150.KS", qty: 0, avgPrice: 0, manualClose: 0 },
+    { name: "오가노이드사이언스", symbol: "476040.KQ", qty: 0, avgPrice: 0, manualClose: 0 }
+  ];
+
+  let state = loadState();
+  let latestPriceMap = {};
+  let latestDate = "";
+
+  function loadState() {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return { myCapital: 0, myCash: 0, holdings: structuredClone(DEFAULT_HOLDINGS) };
+    const parsed = JSON.parse(raw);
+    return {
+      myCapital: parsed.myCapital || 0,
+      myCash: parsed.myCash || 0,
+      holdings: parsed.holdings || structuredClone(DEFAULT_HOLDINGS)
+    };
+  }
+  function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
+
+  async function fetchPrices() {
+    const status = document.getElementById("statusText");
+    try {
+      const res = await fetch("./data/prices.json?t=" + Date.now());
+      if (!res.ok) throw new Error("prices.json 없음");
+      const rows = await res.json();
+      latestPriceMap = {};
+      rows.forEach(r => {
+        if (!latestPriceMap[r.symbol] || r.date >= latestPriceMap[r.symbol].date) latestPriceMap[r.symbol] = r;
+        if (!latestDate || r.date > latestDate) latestDate = r.date;
+      });
+      status.textContent = latestDate
+        ? `자동 종가 기준일: ${latestDate} (평일 16:00 KST GitHub Actions 갱신)`
+        : "아직 자동 수집된 종가 데이터가 없습니다. (직접 종가 입력 가능)";
+    } catch {
+      status.textContent = "로컬 실행 중이거나 data/prices.json이 없습니다. 표의 종가 칸에 직접 입력해 계산할 수 있습니다.";
+    }
+    render();
+  }
+
+  function render() {
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+    const capital = Number(state.myCapital) || 0;
+    const cash = Number(state.myCash) || 0;
+    document.getElementById("myCapital").value = capital || "";
+    document.getElementById("myCash").value = cash || "";
+
+    let sumCost = 0, sumEval = 0;
+
+    state.holdings.forEach((h, idx) => {
+      const autoPrice = latestPriceMap[h.symbol]?.close ?? 0;
+      const closePrice = h.manualClose > 0 ? h.manualClose : autoPrice;
+      const cost = (Number(h.qty) || 0) * (Number(h.avgPrice) || 0);
+      const evalAmt = (Number(h.qty) || 0) * (Number(closePrice) || 0);
+      const profit = evalAmt - cost;
+      const pct = cost > 0 ? ((profit / cost) * 100).toFixed(2) : "0.00";
+      const cls = profit > 0 ? "up" : (profit < 0 ? "down" : "");
+      sumCost += cost;
+      sumEval += evalAmt;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${h.name}</td>
+        <td><input data-f="symbol" data-i="${idx}" value="${h.symbol}" style="width:115px;text-align:left;" /></td>
+        <td><input data-f="qty" data-i="${idx}" type="number" step="1" value="${h.qty || ""}" placeholder="0" /></td>
+        <td><input data-f="avgPrice" data-i="${idx}" type="number" step="any" value="${h.avgPrice || ""}" placeholder="0" /></td>
+        <td><input data-f="manualClose" data-i="${idx}" type="number" step="any" value="${h.manualClose || ""}" placeholder="${autoPrice ? autoPrice : "자동/직접"}" /></td>
+        <td>${won(cost)}</td>
+        <td>${won(evalAmt)}</td>
+        <td class="${cls}">${won(profit)} (${pct}%)</td>
+        <td><button class="danger" data-del="${idx}">삭제</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll("input").forEach(inp => {
+      inp.onchange = (e) => {
+        const i = Number(e.target.dataset.i);
+        const f = e.target.dataset.f;
+        state.holdings[i][f] = f === "symbol" ? e.target.value.trim() : (Number(e.target.value) || 0);
+        saveState();
+        render();
+      };
+    });
+
+    tbody.querySelectorAll("button[data-del]").forEach(btn => {
+      btn.onclick = (e) => {
+        const i = Number(e.target.dataset.del);
+        if (confirm(`"${state.holdings[i].name}" 종목을 목록에서 삭제할까요?`)) {
+          state.holdings.splice(i, 1);
+          saveState();
+          render();
+        }
+      };
+    });
+
+    const costPlusCash = sumCost + cash;
+    const rawLoss = capital - costPlusCash;
+    const shortfallLoss = rawLoss > 0 ? rawLoss : 0;
+    const surplusAmt = rawLoss < 0 ? Math.abs(rawLoss) : 0;
+    const shortfallPct = capital > 0 ? ((shortfallLoss / capital) * 100).toFixed(2) : "0.00";
+
+    const totalAsset = sumEval + cash;
+    const totalProfit = sumEval - sumCost;
+    const totalPct = sumCost > 0 ? ((totalProfit / sumCost) * 100).toFixed(2) : "0.00";
+
+    document.getElementById("sumCost").textContent = won(sumCost);
+    document.getElementById("costPlusCash").textContent = won(costPlusCash);
+
+    const lossEl = document.getElementById("shortfallLoss");
+    lossEl.textContent = shortfallLoss > 0 ? `${won(shortfallLoss)} (${shortfallPct}%)` : "0원";
+    lossEl.className = "val " + (shortfallLoss > 0 ? "up" : "");
+
+    const surEl = document.getElementById("surplusAmt");
+    surEl.textContent = surplusAmt > 0 ? `+${won(surplusAmt)}` : "0원";
+    surEl.className = "val " + (surplusAmt > 0 ? "down" : "");
+
+    document.getElementById("sumEval").textContent = won(sumEval);
+    document.getElementById("totalAsset").textContent = won(totalAsset);
+
+    const pEl = document.getElementById("sumProfit");
+    pEl.textContent = `${won(totalProfit)} (${totalPct}%)`;
+    pEl.className = "val " + (totalProfit > 0 ? "up" : (totalProfit < 0 ? "down" : ""));
+  }
+
+  document.getElementById("myCapital").onchange = (e) => { state.myCapital = Number(e.target.value) || 0; saveState(); render(); };
+  document.getElementById("myCash").onchange = (e) => { state.myCash = Number(e.target.value) || 0; saveState(); render(); };
+  document.getElementById("addBtn").onclick = () => {
+    const name = document.getElementById("newName").value.trim();
+    const symbol = document.getElementById("newSymbol").value.trim() || "005930.KS";
+    if (!name) return alert("종목명을 입력하세요.");
+    state.holdings.push({ name, symbol, qty: 0, avgPrice: 0, manualClose: 0 });
+    document.getElementById("newName").value = "";
+    document.getElementById("newSymbol").value = "";
+    saveState();
+    render();
+  };
+  document.getElementById("reloadPriceBtn").onclick = fetchPrices;
+  document.getElementById("exportBtn").onclick = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "my-portfolio-backup.json" });
+    a.click();
+  };
+  document.getElementById("importInput").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const loaded = JSON.parse(await file.text());
+    if (loaded && Array.isArray(loaded.holdings)) { state = loaded; saveState(); render(); }
+  };
+
+  fetchPrices();
+</script>
+</body>
+</html>
