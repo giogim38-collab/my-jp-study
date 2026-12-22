@@ -60,7 +60,7 @@
     <div class="grid2">
       <div class="cell">
         <label>총투자액 (원)</label>
-        <input id="inCapital" type="number" step="1000" inputmode="numeric" placeholder="0" />
+        <input id="inCapital" type="text" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>구입총액 (자동합산)</label>
@@ -68,7 +68,7 @@
       </div>
       <div class="cell">
         <label>예수금 (원)</label>
-        <input id="inCash" type="number" step="1000" inputmode="numeric" placeholder="0" />
+        <input id="inCash" type="text" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell loss">
         <label>손실액 ((예수금+구입)-투자)</label>
@@ -90,15 +90,15 @@
     <div class="stock-meta">
       <div class="cell">
         <label>수량</label>
-        <input id="inQty" type="number" step="1" inputmode="numeric" placeholder="0" />
+        <input id="inQty" type="text" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>매수단가 (원)</label>
-        <input id="inBuyPrice" type="number" step="any" inputmode="decimal" placeholder="0" />
+        <input id="inBuyPrice" type="text" inputmode="decimal" placeholder="0" />
       </div>
       <div class="cell">
         <label>매수가 (원)</label>
-        <input id="inBuyAmt" type="number" step="1" inputmode="numeric" placeholder="0" />
+        <input id="inBuyAmt" type="text" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>평가득실</label>
@@ -140,8 +140,17 @@
     `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
   function parseNum(v) {
-    const n = Number(String(v ?? "").replace(/,/g, "").trim());
+    const cleaned = String(v ?? "").replace(/[^0-9.-]/g, "").trim();
+    const n = Number(cleaned);
     return Number.isFinite(n) ? n : 0;
+  }
+  function formatComma(n, allowDecimal = false) {
+    if (!n) return "";
+    if (!allowDecimal) return Math.round(n).toLocaleString("ko-KR");
+    const str = String(n);
+    const [intPart, decPart] = str.split(".");
+    const formattedInt = Number(intPart || 0).toLocaleString("ko-KR");
+    return decPart !== undefined ? `${formattedInt}.${decPart}` : formattedInt;
   }
   function loadState() {
     try {
@@ -215,9 +224,9 @@
 
   function renderStockInputs() {
     const p = getPos(selected);
-    document.getElementById("inQty").value = p.qty || "";
-    document.getElementById("inBuyPrice").value = p.buyPrice || "";
-    document.getElementById("inBuyAmt").value = p.buyAmt || "";
+    document.getElementById("inQty").value = formatComma(p.qty, false);
+    document.getElementById("inBuyPrice").value = formatComma(p.buyPrice, true);
+    document.getElementById("inBuyAmt").value = formatComma(p.buyAmt, false);
   }
 
   function renderStock() {
@@ -261,47 +270,63 @@
     renderStock();
   }
 
-  function bindNum(id, handler) {
+  function bindCommaNum(id, allowDecimal, onValue) {
     const el = document.getElementById(id);
-    el.addEventListener("input", handler);
-    el.addEventListener("change", handler);
+    el.addEventListener("focus", () => {
+      const raw = parseNum(el.value);
+      el.value = raw ? String(raw) : "";
+    });
+    const commit = () => {
+      const raw = parseNum(el.value);
+      onValue(raw);
+      el.value = formatComma(raw, allowDecimal);
+    };
+    el.addEventListener("input", e => {
+      const raw = parseNum(e.target.value);
+      onValue(raw);
+    });
+    el.addEventListener("blur", commit);
+    el.addEventListener("change", commit);
   }
 
-  document.getElementById("inCapital").value = state.capital || "";
-  document.getElementById("inCash").value = state.cash || "";
+  document.getElementById("inCapital").value = formatComma(state.capital, false);
+  document.getElementById("inCash").value = formatComma(state.cash, false);
   renderStockInputs();
 
   document.getElementById("btnKospi").onclick = () => openIndexPanel("^KS11", "코스피");
   document.getElementById("btnKosdaq").onclick = () => openIndexPanel("^KQ11", "코스닥");
   document.getElementById("btnCloseIdx").onclick = () => document.getElementById("idxPanel").classList.remove("open");
 
-  bindNum("inCapital", e => { state.capital = parseNum(e.target.value); saveState(); renderSummary(); });
-  bindNum("inCash", e => { state.cash = parseNum(e.target.value); saveState(); renderSummary(); });
+  bindCommaNum("inCapital", false, raw => { state.capital = raw; saveState(); renderSummary(); });
+  bindCommaNum("inCash", false, raw => { state.cash = raw; saveState(); renderSummary(); });
 
-  bindNum("inQty", e => {
-    const qty = parseNum(e.target.value);
+  bindCommaNum("inQty", false, qty => {
     const cur = getPos(selected);
     const buyAmt = cur.buyPrice ? qty * cur.buyPrice : cur.buyAmt;
     state.pos[selected] = { qty, buyPrice: cur.buyPrice, buyAmt };
-    document.getElementById("inBuyAmt").value = buyAmt || "";
+    if (document.activeElement !== document.getElementById("inBuyAmt")) {
+      document.getElementById("inBuyAmt").value = formatComma(buyAmt, false);
+    }
     saveState(); renderSummary(); renderStock();
   });
 
-  bindNum("inBuyPrice", e => {
-    const buyPrice = parseNum(e.target.value);
+  bindCommaNum("inBuyPrice", true, buyPrice => {
     const cur = getPos(selected);
     const buyAmt = cur.qty ? cur.qty * buyPrice : cur.buyAmt;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
-    document.getElementById("inBuyAmt").value = buyAmt || "";
+    if (document.activeElement !== document.getElementById("inBuyAmt")) {
+      document.getElementById("inBuyAmt").value = formatComma(buyAmt, false);
+    }
     saveState(); renderSummary(); renderStock();
   });
 
-  bindNum("inBuyAmt", e => {
-    const buyAmt = parseNum(e.target.value);
+  bindCommaNum("inBuyAmt", false, buyAmt => {
     const cur = getPos(selected);
     const buyPrice = cur.qty ? buyAmt / cur.qty : cur.buyPrice;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
-    document.getElementById("inBuyPrice").value = buyPrice ? Math.round(buyPrice * 100) / 100 : "";
+    if (document.activeElement !== document.getElementById("inBuyPrice")) {
+      document.getElementById("inBuyPrice").value = formatComma(buyPrice ? Math.round(buyPrice * 100) / 100 : 0, true);
+    }
     saveState(); renderSummary(); renderStock();
   });
 
