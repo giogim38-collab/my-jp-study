@@ -59,7 +59,7 @@
     <div class="grid2">
       <div class="cell">
         <label>총투자액 (원)</label>
-        <input id="inCapital" type="number" step="1000" placeholder="0" />
+        <input id="inCapital" type="number" step="1000" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>구입총액 (자동합산)</label>
@@ -67,7 +67,7 @@
       </div>
       <div class="cell">
         <label>예수금 (원)</label>
-        <input id="inCash" type="number" step="1000" placeholder="0" />
+        <input id="inCash" type="number" step="1000" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell loss">
         <label>손실액 ((예수금+구입)-투자)</label>
@@ -81,15 +81,15 @@
     <div class="stock-meta">
       <div class="cell">
         <label>수량</label>
-        <input id="inQty" type="number" step="1" placeholder="0" />
+        <input id="inQty" type="number" step="1" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>매수단가 (원)</label>
-        <input id="inBuyPrice" type="number" step="any" placeholder="0" />
+        <input id="inBuyPrice" type="number" step="any" inputmode="decimal" placeholder="0" />
       </div>
       <div class="cell">
         <label>매수가 (원)</label>
-        <input id="inBuyAmt" type="number" step="1" placeholder="0" />
+        <input id="inBuyAmt" type="number" step="1" inputmode="numeric" placeholder="0" />
       </div>
       <div class="cell">
         <label>평가득실</label>
@@ -105,7 +105,7 @@
   </div>
 
 <script>
-  const STORE_KEY = "jp_stock_clean_v2";
+  const STORE_KEY = "jp_stock_clean_v3";
   const REFRESH_MS = 10 * 60 * 1000;
   const STOCKS = [
     { name: "SK하이닉스", symbol: "000660.KS" },
@@ -130,10 +130,14 @@
   document.getElementById("todayLabel").textContent =
     `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 
+  function parseNum(v) {
+    const n = Number(String(v ?? "").replace(/,/g, "").trim());
+    return Number.isFinite(n) ? n : 0;
+  }
   function loadState() {
     try {
       const r = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      return { capital: Number(r.capital)||0, cash: Number(r.cash)||0, pos: r.pos || {} };
+      return { capital: parseNum(r.capital), cash: parseNum(r.cash), pos: r.pos || {} };
     } catch { return { capital: 0, cash: 0, pos: {} }; }
   }
   function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
@@ -143,9 +147,9 @@
 
   function getPos(symbol) {
     const p = state.pos[symbol] || {};
-    const qty = Number(p.qty) || 0;
-    const buyPrice = Number(p.buyPrice) || 0;
-    const buyAmt = p.buyAmt !== undefined && p.buyAmt !== "" ? Number(p.buyAmt) || 0 : qty * buyPrice;
+    const qty = parseNum(p.qty);
+    const buyPrice = parseNum(p.buyPrice);
+    const buyAmt = p.buyAmt !== undefined && p.buyAmt !== "" ? parseNum(p.buyAmt) : qty * buyPrice;
     return { qty, buyPrice, buyAmt };
   }
 
@@ -153,7 +157,7 @@
     const sel = document.getElementById("stockSelect");
     sel.innerHTML = STOCKS.map(s => `<option value="${s.symbol}">${s.name}</option>`).join("");
     sel.value = selected;
-    sel.onchange = () => { selected = sel.value; renderStock(); };
+    sel.onchange = () => { selected = sel.value; renderStockInputs(); renderStock(); };
   }
 
   function getHistory(symbol) {
@@ -177,12 +181,8 @@
   }
 
   function renderSummary() {
-    document.getElementById("inCapital").value = state.capital || "";
-    document.getElementById("inCash").value = state.cash || "";
     let totalCost = 0;
-    STOCKS.forEach(s => {
-      totalCost += getPos(s.symbol).buyAmt;
-    });
+    STOCKS.forEach(s => { totalCost += getPos(s.symbol).buyAmt; });
     const loss = (state.cash + totalCost) - state.capital;
     document.getElementById("valCost").textContent = won(totalCost);
     const lEl = document.getElementById("valLoss");
@@ -190,16 +190,18 @@
     lEl.className = "val " + gainLossClass(loss);
   }
 
-  function renderStock() {
+  function renderStockInputs() {
     const p = getPos(selected);
     document.getElementById("inQty").value = p.qty || "";
     document.getElementById("inBuyPrice").value = p.buyPrice || "";
     document.getElementById("inBuyAmt").value = p.buyAmt || "";
+  }
 
+  function renderStock() {
+    const p = getPos(selected);
     const desc = getHistory(selected);
     const latest = desc.length ? Number(desc[0].close) : 0;
-    const evalLatest = p.qty * latest;
-    const profit = evalLatest - p.buyAmt;
+    const profit = (p.qty * latest) - p.buyAmt;
     const pEl = document.getElementById("valStockProfit");
     pEl.textContent = latest && (p.qty || p.buyAmt) ? signedWon(profit) : "-";
     pEl.className = "val " + gainLossClass(profit);
@@ -236,36 +238,49 @@
     renderStock();
   }
 
+  function bindNum(id, handler) {
+    const el = document.getElementById(id);
+    el.addEventListener("input", handler);
+    el.addEventListener("change", handler);
+  }
+
+  document.getElementById("inCapital").value = state.capital || "";
+  document.getElementById("inCash").value = state.cash || "";
+  renderStockInputs();
+
   document.getElementById("btnKospi").onclick = () => openIndexPanel("^KS11", "코스피");
   document.getElementById("btnKosdaq").onclick = () => openIndexPanel("^KQ11", "코스닥");
   document.getElementById("btnCloseIdx").onclick = () => document.getElementById("idxPanel").classList.remove("open");
 
-  document.getElementById("inCapital").onchange = e => { state.capital = Number(e.target.value)||0; saveState(); renderSummary(); };
-  document.getElementById("inCash").onchange = e => { state.cash = Number(e.target.value)||0; saveState(); renderSummary(); };
+  bindNum("inCapital", e => { state.capital = parseNum(e.target.value); saveState(); renderSummary(); });
+  bindNum("inCash", e => { state.cash = parseNum(e.target.value); saveState(); renderSummary(); });
 
-  document.getElementById("inQty").onchange = e => {
-    const qty = Number(e.target.value) || 0;
+  bindNum("inQty", e => {
+    const qty = parseNum(e.target.value);
     const cur = getPos(selected);
     const buyAmt = cur.buyPrice ? qty * cur.buyPrice : cur.buyAmt;
     state.pos[selected] = { qty, buyPrice: cur.buyPrice, buyAmt };
+    document.getElementById("inBuyAmt").value = buyAmt || "";
     saveState(); renderSummary(); renderStock();
-  };
+  });
 
-  document.getElementById("inBuyPrice").onchange = e => {
-    const buyPrice = Number(e.target.value) || 0;
+  bindNum("inBuyPrice", e => {
+    const buyPrice = parseNum(e.target.value);
     const cur = getPos(selected);
     const buyAmt = cur.qty ? cur.qty * buyPrice : cur.buyAmt;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
+    document.getElementById("inBuyAmt").value = buyAmt || "";
     saveState(); renderSummary(); renderStock();
-  };
+  });
 
-  document.getElementById("inBuyAmt").onchange = e => {
-    const buyAmt = Number(e.target.value) || 0;
+  bindNum("inBuyAmt", e => {
+    const buyAmt = parseNum(e.target.value);
     const cur = getPos(selected);
     const buyPrice = cur.qty ? buyAmt / cur.qty : cur.buyPrice;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
+    document.getElementById("inBuyPrice").value = buyPrice ? Math.round(buyPrice * 100) / 100 : "";
     saveState(); renderSummary(); renderStock();
-  };
+  });
 
   initSelect();
   loadData();
