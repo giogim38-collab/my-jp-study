@@ -23,7 +23,7 @@
     .loss { background: #fff5f5; border-color: #f5c2c7; }
     .up { color: var(--up); }
     .down { color: var(--down); }
-    select, .mini-inp { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+    select { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
     .stock-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-top: 6px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
     th, td { border-bottom: 1px solid #eaeef2; padding: 4px 3px; text-align: right; }
@@ -32,15 +32,14 @@
   </style>
 </head>
 <body>
-  <!-- 2. 머리쪽: 오늘날짜 + 코스닥 / 나스닥 지수 -->
   <div class="card">
     <div style="font-size:11px;color:#57606a;margin-bottom:4px;display:flex;justify-content:space-between;">
       <span id="todayLabel"></span>
       <span id="statusLabel">확인 중...</span>
     </div>
     <div class="row">
+      <button type="button" class="idx-btn" id="btnKospi">코스피<b id="valKospi">-</b></button>
       <button type="button" class="idx-btn" id="btnKosdaq">코스닥<b id="valKosdaq">-</b></button>
-      <button type="button" class="idx-btn" id="btnNasdaq">나스닥<b id="valNasdaq">-</b></button>
     </div>
     <div class="idx-panel" id="idxPanel">
       <div class="row" style="margin-bottom:4px;">
@@ -56,7 +55,6 @@
     </div>
   </div>
 
-  <!-- 3. 바로 아래: 총투자, 구입총액, 예수금, 손실액 -->
   <div class="card">
     <div class="grid2">
       <div class="cell">
@@ -78,10 +76,8 @@
     </div>
   </div>
 
-  <!-- 4. 종목 드롭다운 선택 -->
   <div class="card">
     <select id="stockSelect"></select>
-    <!-- 5. 선택 종목 정보 및 누적 데이터 -->
     <div class="stock-meta">
       <div class="cell">
         <label>수량</label>
@@ -209,10 +205,10 @@
       const res = await fetch("./data/prices.json?t=" + Date.now());
       if (!res.ok) throw new Error();
       rows = await res.json();
+      const kp = getHistory("^KS11")[0];
       const kd = getHistory("^KQ11")[0];
-      const nq = getHistory("^IXIC")[0];
+      document.getElementById("valKospi").textContent = kp ? Number(kp.close).toLocaleString() : "-";
       document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
-      document.getElementById("valNasdaq").textContent = nq ? Number(nq.close).toLocaleString() : "-";
       document.getElementById("statusLabel").textContent = rows.length ? `데이터 ${rows.length}건` : "데이터 대기";
     } catch {
       document.getElementById("statusLabel").textContent = "자동 수집 대기 중";
@@ -221,8 +217,8 @@
     renderStock();
   }
 
+  document.getElementById("btnKospi").onclick = () => openIndexPanel("^KS11", "코스피");
   document.getElementById("btnKosdaq").onclick = () => openIndexPanel("^KQ11", "코스닥");
-  document.getElementById("btnNasdaq").onclick = () => openIndexPanel("^IXIC", "나스닥");
   document.getElementById("btnCloseIdx").onclick = () => document.getElementById("idxPanel").classList.remove("open");
 
   document.getElementById("inCapital").onchange = e => { state.capital = Number(e.target.value)||0; saveState(); renderSummary(); };
