@@ -21,10 +21,10 @@
     .cell input { width: 100%; border: 0; background: transparent; font-size: 13px; font-weight: 700; text-align: right; padding: 1px 0; outline: none; }
     .cell .val { font-size: 13px; font-weight: 700; text-align: right; }
     .loss { background: #fff5f5; border-color: #f5c2c7; }
-    .up { color: var(--up); }
-    .down { color: var(--down); }
+    .up { color: var(--up); font-weight: 700; }
+    .down { color: var(--down); font-weight: 700; }
     select { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
-    .stock-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-top: 6px; }
+    .stock-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
     th, td { border-bottom: 1px solid #eaeef2; padding: 4px 3px; text-align: right; }
     th:first-child, td:first-child { text-align: left; }
@@ -48,7 +48,7 @@
       </div>
       <div class="scroll">
         <table>
-          <thead><tr><th>날짜</th><th>지수</th><th>전일대비</th></tr></thead>
+          <thead><tr><th>날짜</th><th>지수</th><th>득실</th></tr></thead>
           <tbody id="idxBody"></tbody>
         </table>
       </div>
@@ -71,7 +71,7 @@
       </div>
       <div class="cell loss">
         <label>손실액 (총투자-(구입+예수))</label>
-        <div class="val up" id="valLoss">0원</div>
+        <div class="val" id="valLoss">0원</div>
       </div>
     </div>
   </div>
@@ -84,24 +84,29 @@
         <input id="inQty" type="number" step="1" placeholder="0" />
       </div>
       <div class="cell">
-        <label>평균단가</label>
-        <input id="inAvg" type="number" step="any" placeholder="0" />
+        <label>매수단가 (원)</label>
+        <input id="inBuyPrice" type="number" step="any" placeholder="0" />
       </div>
       <div class="cell">
-        <label>평가손익</label>
+        <label>매수가 (원)</label>
+        <input id="inBuyAmt" type="number" step="1" placeholder="0" />
+      </div>
+      <div class="cell">
+        <label>평가득실</label>
         <div class="val" id="valStockProfit">0원</div>
       </div>
     </div>
     <div class="scroll">
       <table>
-        <thead><tr><th>날짜</th><th>종가</th><th>대비</th><th>평가금액</th></tr></thead>
+        <thead><tr><th>날짜</th><th>종가</th><th>득실</th><th>평가금액</th></tr></thead>
         <tbody id="stockBody"></tbody>
       </table>
     </div>
   </div>
 
 <script>
-  const STORE_KEY = "jp_stock_clean_v1";
+  const STORE_KEY = "jp_stock_clean_v2";
+  const REFRESH_MS = 10 * 60 * 1000;
   const STOCKS = [
     { name: "SK하이닉스", symbol: "000660.KS" },
     { name: "현대차", symbol: "005380.KS" },
@@ -133,6 +138,16 @@
   }
   function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
+  function gainLossClass(n) { return n > 0 ? "up" : n < 0 ? "down" : ""; }
+  function signedWon(n) { return (n > 0 ? "+" : "") + won(n); }
+
+  function getPos(symbol) {
+    const p = state.pos[symbol] || {};
+    const qty = Number(p.qty) || 0;
+    const buyPrice = Number(p.buyPrice) || 0;
+    const buyAmt = p.buyAmt !== undefined && p.buyAmt !== "" ? Number(p.buyAmt) || 0 : qty * buyPrice;
+    return { qty, buyPrice, buyAmt };
+  }
 
   function initSelect() {
     const sel = document.getElementById("stockSelect");
@@ -154,9 +169,9 @@
     asc.forEach((r, i) => prev[r.date] = i > 0 ? asc[i-1].close : null);
     document.getElementById("idxBody").innerHTML = desc.length ? desc.map(r => {
       const p = prev[r.date];
-      const diff = p ? r.close - p : null;
-      const cls = diff > 0 ? "up" : diff < 0 ? "down" : "";
-      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>=0?"+":"")+diff.toFixed(2)}</td></tr>`;
+      const diff = p !== null && p !== undefined ? r.close - p : null;
+      const cls = diff === null ? "" : gainLossClass(diff);
+      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>0?"+":"")+diff.toFixed(2)}</td></tr>`;
     }).join("") : `<tr><td colspan="3" style="text-align:center;">수집된 데이터 없음</td></tr>`;
     panel.classList.add("open");
   }
@@ -166,37 +181,38 @@
     document.getElementById("inCash").value = state.cash || "";
     let totalCost = 0;
     STOCKS.forEach(s => {
-      const p = state.pos[s.symbol] || {};
-      totalCost += (Number(p.qty)||0) * (Number(p.avg)||0);
+      totalCost += getPos(s.symbol).buyAmt;
     });
     const loss = state.capital - (totalCost + state.cash);
     document.getElementById("valCost").textContent = won(totalCost);
     const lEl = document.getElementById("valLoss");
-    lEl.textContent = won(loss);
-    lEl.className = "val " + (loss > 0 ? "up" : loss < 0 ? "down" : "");
+    lEl.textContent = signedWon(loss);
+    lEl.className = "val " + gainLossClass(loss);
   }
 
   function renderStock() {
-    const p = state.pos[selected] || { qty: 0, avg: 0 };
+    const p = getPos(selected);
     document.getElementById("inQty").value = p.qty || "";
-    document.getElementById("inAvg").value = p.avg || "";
+    document.getElementById("inBuyPrice").value = p.buyPrice || "";
+    document.getElementById("inBuyAmt").value = p.buyAmt || "";
 
     const desc = getHistory(selected);
     const latest = desc.length ? Number(desc[0].close) : 0;
-    const profit = (Number(p.qty)||0) * (latest - (Number(p.avg)||0));
+    const evalLatest = p.qty * latest;
+    const profit = evalLatest - p.buyAmt;
     const pEl = document.getElementById("valStockProfit");
-    pEl.textContent = latest && p.qty ? (profit>=0?"+":"")+won(profit) : "-";
-    pEl.className = "val " + (profit > 0 ? "up" : profit < 0 ? "down" : "");
+    pEl.textContent = latest && (p.qty || p.buyAmt) ? signedWon(profit) : "-";
+    pEl.className = "val " + gainLossClass(profit);
 
     const asc = [...desc].reverse();
     const prev = {};
     asc.forEach((r, i) => prev[r.date] = i > 0 ? asc[i-1].close : null);
     document.getElementById("stockBody").innerHTML = desc.length ? desc.map(r => {
       const pv = prev[r.date];
-      const diff = pv ? r.close - pv : null;
-      const cls = diff > 0 ? "up" : diff < 0 ? "down" : "";
-      const ev = (Number(p.qty)||0) * Number(r.close);
-      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>=0?"+":"")+Math.round(diff).toLocaleString()}</td><td>${p.qty?won(ev):"-"}</td></tr>`;
+      const diff = pv !== null && pv !== undefined ? r.close - pv : null;
+      const cls = diff === null ? "" : gainLossClass(diff);
+      const ev = p.qty * Number(r.close);
+      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>0?"+":"")+Math.round(diff).toLocaleString()}</td><td>${p.qty?won(ev):"-"}</td></tr>`;
     }).join("") : `<tr><td colspan="4" style="text-align:center;color:#57606a;">수집된 데이터 없음</td></tr>`;
   }
 
@@ -209,7 +225,10 @@
       const kd = getHistory("^KQ11")[0];
       document.getElementById("valKospi").textContent = kp ? Number(kp.close).toLocaleString() : "-";
       document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
-      document.getElementById("statusLabel").textContent = rows.length ? `데이터 ${rows.length}건` : "데이터 대기";
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      document.getElementById("statusLabel").textContent = rows.length ? `${hh}:${mm} 갱신 (${rows.length}건)` : "데이터 대기";
     } catch {
       document.getElementById("statusLabel").textContent = "자동 수집 대기 중";
     }
@@ -223,17 +242,34 @@
 
   document.getElementById("inCapital").onchange = e => { state.capital = Number(e.target.value)||0; saveState(); renderSummary(); };
   document.getElementById("inCash").onchange = e => { state.cash = Number(e.target.value)||0; saveState(); renderSummary(); };
+
   document.getElementById("inQty").onchange = e => {
-    state.pos[selected] = { ...(state.pos[selected]||{}), qty: Number(e.target.value)||0 };
+    const qty = Number(e.target.value) || 0;
+    const cur = getPos(selected);
+    const buyAmt = cur.buyPrice ? qty * cur.buyPrice : cur.buyAmt;
+    state.pos[selected] = { qty, buyPrice: cur.buyPrice, buyAmt };
     saveState(); renderSummary(); renderStock();
   };
-  document.getElementById("inAvg").onchange = e => {
-    state.pos[selected] = { ...(state.pos[selected]||{}), avg: Number(e.target.value)||0 };
+
+  document.getElementById("inBuyPrice").onchange = e => {
+    const buyPrice = Number(e.target.value) || 0;
+    const cur = getPos(selected);
+    const buyAmt = cur.qty ? cur.qty * buyPrice : cur.buyAmt;
+    state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
+    saveState(); renderSummary(); renderStock();
+  };
+
+  document.getElementById("inBuyAmt").onchange = e => {
+    const buyAmt = Number(e.target.value) || 0;
+    const cur = getPos(selected);
+    const buyPrice = cur.qty ? buyAmt / cur.qty : cur.buyPrice;
+    state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
     saveState(); renderSummary(); renderStock();
   };
 
   initSelect();
   loadData();
+  setInterval(loadData, REFRESH_MS);
 </script>
 </body>
 </html>
