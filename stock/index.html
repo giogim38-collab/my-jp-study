@@ -70,7 +70,7 @@
         <input id="inCash" type="number" step="1000" placeholder="0" />
       </div>
       <div class="cell loss">
-        <label>손실액 (총투자-(구입+예수))</label>
+        <label>손실액 ((예수금+구입)-투자)</label>
         <div class="val" id="valLoss">0원</div>
       </div>
     </div>
@@ -183,7 +183,7 @@
     STOCKS.forEach(s => {
       totalCost += getPos(s.symbol).buyAmt;
     });
-    const loss = state.capital - (totalCost + state.cash);
+    const loss = (state.cash + totalCost) - state.capital;
     document.getElementById("valCost").textContent = won(totalCost);
     const lEl = document.getElementById("valLoss");
     lEl.textContent = signedWon(loss);
