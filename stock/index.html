@@ -21,6 +21,7 @@
     .cell input { width: 100%; border: 0; background: transparent; font-size: 13px; font-weight: 700; text-align: right; padding: 1px 0; outline: none; }
     .cell .val { font-size: 13px; font-weight: 700; text-align: right; }
     .loss { background: #fff5f5; border-color: #f5c2c7; }
+    .profit-bg { background: #f6f8fa; border-color: #d0d7de; }
     .up { color: var(--up); font-weight: 700; }
     .down { color: var(--down); font-weight: 700; }
     select { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
@@ -72,6 +73,14 @@
       <div class="cell loss">
         <label>손실액 ((예수금+구입)-투자)</label>
         <div class="val" id="valLoss">0원</div>
+      </div>
+      <div class="cell profit-bg">
+        <label>총평가금액 (자동합산)</label>
+        <div class="val" id="valTotalEval">0원</div>
+      </div>
+      <div class="cell profit-bg">
+        <label>총손익 (평가-구입총액)</label>
+        <div class="val" id="valTotalProfit">0원</div>
       </div>
     </div>
   </div>
@@ -182,12 +191,26 @@
 
   function renderSummary() {
     let totalCost = 0;
-    STOCKS.forEach(s => { totalCost += getPos(s.symbol).buyAmt; });
+    let totalEval = 0;
+    STOCKS.forEach(s => {
+      const p = getPos(s.symbol);
+      totalCost += p.buyAmt;
+      const hist = getHistory(s.symbol);
+      const latest = hist.length ? Number(hist[0].close) : 0;
+      totalEval += p.qty * latest;
+    });
     const loss = (state.cash + totalCost) - state.capital;
+    const totalProfit = totalEval - totalCost;
+
     document.getElementById("valCost").textContent = won(totalCost);
     const lEl = document.getElementById("valLoss");
     lEl.textContent = signedWon(loss);
     lEl.className = "val " + gainLossClass(loss);
+
+    document.getElementById("valTotalEval").textContent = won(totalEval);
+    const tpEl = document.getElementById("valTotalProfit");
+    tpEl.textContent = totalEval > 0 || totalCost > 0 ? signedWon(totalProfit) : "0원";
+    tpEl.className = "val " + gainLossClass(totalProfit);
   }
 
   function renderStockInputs() {
