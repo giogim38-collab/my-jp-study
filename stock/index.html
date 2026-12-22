@@ -24,12 +24,18 @@
     .profit-bg { background: #f6f8fa; border-color: #d0d7de; }
     .up { color: var(--up); font-weight: 700; }
     .down { color: var(--down); font-weight: 700; }
-    select { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+    select, .txt-inp { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
     .stock-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
     table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
     th, td { border-bottom: 1px solid #eaeef2; padding: 4px 3px; text-align: right; }
     th:first-child, td:first-child { text-align: left; }
     .scroll { max-height: 220px; overflow-y: auto; }
+    details summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .manage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
+    .btn { padding: 6px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #1f2328; background: #1f2328; color: #fff; cursor: pointer; text-align: center; }
+    .btn.ghost { background: #fff; color: #1f2328; border-color: var(--line); }
+    .btn.del { background: #fff; color: var(--up); border-color: #f5c2c7; }
+    .span2 { grid-column: span 2; }
   </style>
 </head>
 <body>
@@ -113,10 +119,28 @@
     </div>
   </div>
 
+  <div class="card">
+    <details>
+      <summary>종목 추가·삭제 / JSON 백업·복원</summary>
+      <div class="manage-grid">
+        <input id="newName" class="txt-inp" type="text" placeholder="종목명" />
+        <input id="newSymbol" class="txt-inp" type="text" placeholder="티커 (예: 005930.KS)" />
+        <button type="button" class="btn" id="btnAddStock">종목 추가</button>
+        <button type="button" class="btn del" id="btnDelStock">선택 종목 삭제</button>
+        <button type="button" class="btn ghost" id="btnExport">JSON 백업</button>
+        <label class="btn ghost" style="margin:0;">
+          JSON 복원
+          <input id="importFile" type="file" accept=".json,application/json" style="display:none;" />
+        </label>
+        <button type="button" class="btn ghost span2" id="btnRefresh">종가 즉시 재조회</button>
+      </div>
+    </details>
+  </div>
+
 <script>
   const STORE_KEY = "jp_stock_clean_v3";
   const REFRESH_MS = 10 * 60 * 1000;
-  const STOCKS = [
+  const DEFAULT_STOCKS = [
     { name: "SK하이닉스", symbol: "000660.KS" },
     { name: "현대차", symbol: "005380.KS" },
     { name: "삼성전자", symbol: "005930.KS" },
@@ -133,7 +157,7 @@
 
   let state = loadState();
   let rows = [];
-  let selected = STOCKS[0].symbol;
+  let selected = state.stocks[0]?.symbol || DEFAULT_STOCKS[0].symbol;
 
   const d = new Date();
   document.getElementById("todayLabel").textContent =
@@ -155,8 +179,11 @@
   function loadState() {
     try {
       const r = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
-      return { capital: parseNum(r.capital), cash: parseNum(r.cash), pos: r.pos || {} };
-    } catch { return { capital: 0, cash: 0, pos: {} }; }
+      const stocks = Array.isArray(r.stocks) && r.stocks.length ? r.stocks : DEFAULT_STOCKS.map(x => ({ ...x }));
+      return { capital: parseNum(r.capital), cash: parseNum(r.cash), stocks, pos: r.pos || {} };
+    } catch {
+      return { capital: 0, cash: 0, stocks: DEFAULT_STOCKS.map(x => ({ ...x })), pos: {} };
+    }
   }
   function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
   function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
@@ -173,7 +200,10 @@
 
   function initSelect() {
     const sel = document.getElementById("stockSelect");
-    sel.innerHTML = STOCKS.map(s => `<option value="${s.symbol}">${s.name}</option>`).join("");
+    if (!state.stocks.some(s => s.symbol === selected)) {
+      selected = state.stocks[0]?.symbol || "";
+    }
+    sel.innerHTML = state.stocks.map(s => `<option value="${s.symbol}">${s.name} (${s.symbol})</option>`).join("");
     sel.value = selected;
     sel.onchange = () => { selected = sel.value; renderStockInputs(); renderStock(); };
   }
@@ -201,7 +231,7 @@
   function renderSummary() {
     let totalCost = 0;
     let totalEval = 0;
-    STOCKS.forEach(s => {
+    state.stocks.forEach(s => {
       const p = getPos(s.symbol);
       totalCost += p.buyAmt;
       const hist = getHistory(s.symbol);
@@ -230,6 +260,11 @@
   }
 
   function renderStock() {
+    if (!selected) {
+      document.getElementById("valStockProfit").textContent = "-";
+      document.getElementById("stockBody").innerHTML = `<tr><td colspan="4" style="text-align:center;color:#57606a;">등록된 종목이 없습니다.</td></tr>`;
+      return;
+    }
     const p = getPos(selected);
     const desc = getHistory(selected);
     const latest = desc.length ? Number(desc[0].close) : 0;
@@ -281,10 +316,7 @@
       onValue(raw);
       el.value = formatComma(raw, allowDecimal);
     };
-    el.addEventListener("input", e => {
-      const raw = parseNum(e.target.value);
-      onValue(raw);
-    });
+    el.addEventListener("input", e => { onValue(parseNum(e.target.value)); });
     el.addEventListener("blur", commit);
     el.addEventListener("change", commit);
   }
@@ -301,6 +333,7 @@
   bindCommaNum("inCash", false, raw => { state.cash = raw; saveState(); renderSummary(); });
 
   bindCommaNum("inQty", false, qty => {
+    if (!selected) return;
     const cur = getPos(selected);
     const buyAmt = cur.buyPrice ? qty * cur.buyPrice : cur.buyAmt;
     state.pos[selected] = { qty, buyPrice: cur.buyPrice, buyAmt };
@@ -311,6 +344,7 @@
   });
 
   bindCommaNum("inBuyPrice", true, buyPrice => {
+    if (!selected) return;
     const cur = getPos(selected);
     const buyAmt = cur.qty ? cur.qty * buyPrice : cur.buyAmt;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
@@ -321,6 +355,7 @@
   });
 
   bindCommaNum("inBuyAmt", false, buyAmt => {
+    if (!selected) return;
     const cur = getPos(selected);
     const buyPrice = cur.qty ? buyAmt / cur.qty : cur.buyPrice;
     state.pos[selected] = { qty: cur.qty, buyPrice, buyAmt };
@@ -329,6 +364,79 @@
     }
     saveState(); renderSummary(); renderStock();
   });
+
+  document.getElementById("btnAddStock").onclick = () => {
+    const name = document.getElementById("newName").value.trim();
+    const symbol = document.getElementById("newSymbol").value.trim();
+    if (!name || !symbol) return alert("종목명과 티커를 모두 입력하세요.");
+    if (state.stocks.some(s => s.symbol === symbol)) return alert("이미 등록된 티커입니다.");
+    state.stocks.push({ name, symbol });
+    selected = symbol;
+    document.getElementById("newName").value = "";
+    document.getElementById("newSymbol").value = "";
+    saveState();
+    initSelect();
+    renderStockInputs();
+    renderSummary();
+    renderStock();
+  };
+
+  document.getElementById("btnDelStock").onclick = () => {
+    if (!selected) return;
+    const idx = state.stocks.findIndex(s => s.symbol === selected);
+    if (idx < 0) return;
+    const target = state.stocks[idx];
+    if (!confirm(`"${target.name}" 종목을 삭제할까요?`)) return;
+    state.stocks.splice(idx, 1);
+    delete state.pos[target.symbol];
+    selected = state.stocks[0]?.symbol || "";
+    saveState();
+    initSelect();
+    renderStockInputs();
+    renderSummary();
+    renderStock();
+  };
+
+  document.getElementById("btnExport").onclick = () => {
+    const payload = { saved_at: new Date().toISOString(), ...state };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `stock-backup-${document.getElementById("todayLabel").textContent}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  document.getElementById("importFile").onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed.stocks)) return alert("올바른 백업 JSON 파일이 아닙니다.");
+      state = {
+        capital: parseNum(parsed.capital),
+        cash: parseNum(parsed.cash),
+        stocks: parsed.stocks.filter(s => s && s.name && s.symbol),
+        pos: parsed.pos && typeof parsed.pos === "object" ? parsed.pos : {}
+      };
+      selected = state.stocks[0]?.symbol || "";
+      saveState();
+      document.getElementById("inCapital").value = formatComma(state.capital, false);
+      document.getElementById("inCash").value = formatComma(state.cash, false);
+      initSelect();
+      renderStockInputs();
+      renderSummary();
+      renderStock();
+      alert("백업 데이터를 복원했습니다.");
+    } catch {
+      alert("JSON 파일을 읽는 중 오류가 발생했습니다.");
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  document.getElementById("btnRefresh").onclick = loadData;
 
   initSelect();
   loadData();
