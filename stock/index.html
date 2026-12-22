@@ -285,6 +285,17 @@
     }).join("") : `<tr><td colspan="4" style="text-align:center;color:#57606a;">수집된 데이터 없음</td></tr>`;
   }
 
+  function getLatestUpdatedStamp(list) {
+    const times = list
+      .map(r => (r && r.updated_at ? Date.parse(r.updated_at) : NaN))
+      .filter(t => Number.isFinite(t));
+    if (!times.length) return "미갱신";
+    const dt = new Date(Math.max(...times));
+    const hh = String(dt.getHours()).padStart(2, "0");
+    const mm = String(dt.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
   async function loadData() {
     try {
       const res = await fetch("./data/prices.json?t=" + Date.now());
@@ -294,10 +305,8 @@
       const kd = getHistory("^KQ11")[0];
       document.getElementById("valKospi").textContent = kp ? Number(kp.close).toLocaleString() : "-";
       document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      document.getElementById("statusLabel").textContent = rows.length ? `${hh}:${mm} 갱신 (${rows.length}건)` : "데이터 대기";
+      const stamp = getLatestUpdatedStamp(rows);
+      document.getElementById("statusLabel").textContent = rows.length ? `${stamp} 갱신 (${rows.length}건)` : "데이터 대기";
     } catch {
       document.getElementById("statusLabel").textContent = "자동 수집 대기 중";
     }
