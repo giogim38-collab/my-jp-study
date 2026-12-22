@@ -1,1 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>주식 기록장</title>
+  <style>
+    :root { --bg: #f4f6f8; --card: #fff; --line: #d0d7de; --up: #cf222e; --down: #0969da; --ink: #1f2328; --muted: #57606a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 6px; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); font-size: 13px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 6px; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .idx-btn { flex: 1; padding: 5px 4px; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; background: #fafbfc; cursor: pointer; text-align: center; }
+    .idx-btn b { display: block; font-size: 13px; }
+    .idx-panel { margin-top: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: #f8fafc; display: none; }
+    .idx-panel.open { display: block; }
+    .close-btn { padding: 2px 8px; font-size: 11px; border: 1px solid #8c959f; border-radius: 4px; background: #fff; cursor: pointer; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+    .cell { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; background: #fafbfc; }
+    .cell label { display: block; font-size: 10px; color: var(--muted); }
+    .cell input { width: 100%; border: 0; background: transparent; font-size: 13px; font-weight: 700; text-align: right; padding: 1px 0; outline: none; }
+    .cell .val { font-size: 13px; font-weight: 700; text-align: right; }
+    .loss { background: #fff5f5; border-color: #f5c2c7; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    select, .mini-inp { width: 100%; padding: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+    .stock-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+    th, td { border-bottom: 1px solid #eaeef2; padding: 4px 3px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .scroll { max-height: 220px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <!-- 2. 머리쪽: 오늘날짜 + 코스닥 / 나스닥 지수 -->
+  <div class="card">
+    <div style="font-size:11px;color:#57606a;margin-bottom:4px;display:flex;justify-content:space-between;">
+      <span id="todayLabel"></span>
+      <span id="statusLabel">확인 중...</span>
+    </div>
+    <div class="row">
+      <button type="button" class="idx-btn" id="btnKosdaq">코스닥<b id="valKosdaq">-</b></button>
+      <button type="button" class="idx-btn" id="btnNasdaq">나스닥<b id="valNasdaq">-</b></button>
+    </div>
+    <div class="idx-panel" id="idxPanel">
+      <div class="row" style="margin-bottom:4px;">
+        <strong id="idxPanelTitle" style="font-size:12px;">지수 누적</strong>
+        <button type="button" class="close-btn" id="btnCloseIdx">닫기</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>날짜</th><th>지수</th><th>전일대비</th></tr></thead>
+          <tbody id="idxBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
+  <!-- 3. 바로 아래: 총투자, 구입총액, 예수금, 손실액 -->
+  <div class="card">
+    <div class="grid2">
+      <div class="cell">
+        <label>총투자액 (원)</label>
+        <input id="inCapital" type="number" step="1000" placeholder="0" />
+      </div>
+      <div class="cell">
+        <label>구입총액 (자동합산)</label>
+        <div class="val" id="valCost">0원</div>
+      </div>
+      <div class="cell">
+        <label>예수금 (원)</label>
+        <input id="inCash" type="number" step="1000" placeholder="0" />
+      </div>
+      <div class="cell loss">
+        <label>손실액 (총투자-(구입+예수))</label>
+        <div class="val up" id="valLoss">0원</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 종목 드롭다운 선택 -->
+  <div class="card">
+    <select id="stockSelect"></select>
+    <!-- 5. 선택 종목 정보 및 누적 데이터 -->
+    <div class="stock-meta">
+      <div class="cell">
+        <label>수량</label>
+        <input id="inQty" type="number" step="1" placeholder="0" />
+      </div>
+      <div class="cell">
+        <label>평균단가</label>
+        <input id="inAvg" type="number" step="any" placeholder="0" />
+      </div>
+      <div class="cell">
+        <label>평가손익</label>
+        <div class="val" id="valStockProfit">0원</div>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>날짜</th><th>종가</th><th>대비</th><th>평가금액</th></tr></thead>
+        <tbody id="stockBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+  const STORE_KEY = "jp_stock_clean_v1";
+  const STOCKS = [
+    { name: "SK하이닉스", symbol: "000660.KS" },
+    { name: "현대차", symbol: "005380.KS" },
+    { name: "삼성전자", symbol: "005930.KS" },
+    { name: "삼양바이오팜", symbol: "0120G0.KS" },
+    { name: "KoAct글로벌AI메모리반도체액티브", symbol: "0174B0.KS" },
+    { name: "LG전자", symbol: "066570.KS" },
+    { name: "KODEX 200", symbol: "069500.KS" },
+    { name: "KODEX레버리지", symbol: "122630.KS" },
+    { name: "인투셀", symbol: "287840.KQ" },
+    { name: "SK스퀘어", symbol: "402340.KS" },
+    { name: "SK이터닉스", symbol: "475150.KS" },
+    { name: "오가노이드사이언스", symbol: "476040.KQ" }
+  ];
+
+  let state = loadState();
+  let rows = [];
+  let selected = STOCKS[0].symbol;
+
+  const d = new Date();
+  document.getElementById("todayLabel").textContent =
+    `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+  function loadState() {
+    try {
+      const r = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+      return { capital: Number(r.capital)||0, cash: Number(r.cash)||0, pos: r.pos || {} };
+    } catch { return { capital: 0, cash: 0, pos: {} }; }
+  }
+  function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  function won(n) { return Math.round(n).toLocaleString("ko-KR") + "원"; }
+
+  function initSelect() {
+    const sel = document.getElementById("stockSelect");
+    sel.innerHTML = STOCKS.map(s => `<option value="${s.symbol}">${s.name}</option>`).join("");
+    sel.value = selected;
+    sel.onchange = () => { selected = sel.value; renderStock(); };
+  }
+
+  function getHistory(symbol) {
+    return rows.filter(r => r.symbol === symbol).sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function openIndexPanel(symbol, title) {
+    const panel = document.getElementById("idxPanel");
+    document.getElementById("idxPanelTitle").textContent = `${title} 누적`;
+    const desc = getHistory(symbol);
+    const asc = [...desc].reverse();
+    const prev = {};
+    asc.forEach((r, i) => prev[r.date] = i > 0 ? asc[i-1].close : null);
+    document.getElementById("idxBody").innerHTML = desc.length ? desc.map(r => {
+      const p = prev[r.date];
+      const diff = p ? r.close - p : null;
+      const cls = diff > 0 ? "up" : diff < 0 ? "down" : "";
+      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>=0?"+":"")+diff.toFixed(2)}</td></tr>`;
+    }).join("") : `<tr><td colspan="3" style="text-align:center;">수집된 데이터 없음</td></tr>`;
+    panel.classList.add("open");
+  }
+
+  function renderSummary() {
+    document.getElementById("inCapital").value = state.capital || "";
+    document.getElementById("inCash").value = state.cash || "";
+    let totalCost = 0;
+    STOCKS.forEach(s => {
+      const p = state.pos[s.symbol] || {};
+      totalCost += (Number(p.qty)||0) * (Number(p.avg)||0);
+    });
+    const loss = state.capital - (totalCost + state.cash);
+    document.getElementById("valCost").textContent = won(totalCost);
+    const lEl = document.getElementById("valLoss");
+    lEl.textContent = won(loss);
+    lEl.className = "val " + (loss > 0 ? "up" : loss < 0 ? "down" : "");
+  }
+
+  function renderStock() {
+    const p = state.pos[selected] || { qty: 0, avg: 0 };
+    document.getElementById("inQty").value = p.qty || "";
+    document.getElementById("inAvg").value = p.avg || "";
+
+    const desc = getHistory(selected);
+    const latest = desc.length ? Number(desc[0].close) : 0;
+    const profit = (Number(p.qty)||0) * (latest - (Number(p.avg)||0));
+    const pEl = document.getElementById("valStockProfit");
+    pEl.textContent = latest && p.qty ? (profit>=0?"+":"")+won(profit) : "-";
+    pEl.className = "val " + (profit > 0 ? "up" : profit < 0 ? "down" : "");
+
+    const asc = [...desc].reverse();
+    const prev = {};
+    asc.forEach((r, i) => prev[r.date] = i > 0 ? asc[i-1].close : null);
+    document.getElementById("stockBody").innerHTML = desc.length ? desc.map(r => {
+      const pv = prev[r.date];
+      const diff = pv ? r.close - pv : null;
+      const cls = diff > 0 ? "up" : diff < 0 ? "down" : "";
+      const ev = (Number(p.qty)||0) * Number(r.close);
+      return `<tr><td>${r.date}</td><td>${Number(r.close).toLocaleString()}</td><td class="${cls}">${diff===null?"-":(diff>=0?"+":"")+Math.round(diff).toLocaleString()}</td><td>${p.qty?won(ev):"-"}</td></tr>`;
+    }).join("") : `<tr><td colspan="4" style="text-align:center;color:#57606a;">수집된 데이터 없음</td></tr>`;
+  }
+
+  async function loadData() {
+    try {
+      const res = await fetch("./data/prices.json?t=" + Date.now());
+      if (!res.ok) throw new Error();
+      rows = await res.json();
+      const kd = getHistory("^KQ11")[0];
+      const nq = getHistory("^IXIC")[0];
+      document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
+      document.getElementById("valNasdaq").textContent = nq ? Number(nq.close).toLocaleString() : "-";
+      document.getElementById("statusLabel").textContent = rows.length ? `데이터 ${rows.length}건` : "데이터 대기";
+    } catch {
+      document.getElementById("statusLabel").textContent = "자동 수집 대기 중";
+    }
+    renderSummary();
+    renderStock();
+  }
+
+  document.getElementById("btnKosdaq").onclick = () => openIndexPanel("^KQ11", "코스닥");
+  document.getElementById("btnNasdaq").onclick = () => openIndexPanel("^IXIC", "나스닥");
+  document.getElementById("btnCloseIdx").onclick = () => document.getElementById("idxPanel").classList.remove("open");
+
+  document.getElementById("inCapital").onchange = e => { state.capital = Number(e.target.value)||0; saveState(); renderSummary(); };
+  document.getElementById("inCash").onchange = e => { state.cash = Number(e.target.value)||0; saveState(); renderSummary(); };
+  document.getElementById("inQty").onchange = e => {
+    state.pos[selected] = { ...(state.pos[selected]||{}), qty: Number(e.target.value)||0 };
+    saveState(); renderSummary(); renderStock();
+  };
+  document.getElementById("inAvg").onchange = e => {
+    state.pos[selected] = { ...(state.pos[selected]||{}), avg: Number(e.target.value)||0 };
+    saveState(); renderSummary(); renderStock();
+  };
+
+  initSelect();
+  loadData();
+</script>
+</body>
+</html>
