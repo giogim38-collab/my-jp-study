@@ -8,7 +8,7 @@ JSON_PATH = ROOT / "data" / "prices.json"
 KST = timezone(timedelta(hours=9))
 
 SYMBOLS = [
-    "^KQ11", "^IXIC",
+    "^KS11", "^KQ11",
     "000660.KS", "005380.KS", "005930.KS", "0120G0.KS",
     "0174B0.KS", "066570.KS", "069500.KS", "122630.KS",
     "287840.KQ", "402340.KS", "475150.KS", "476040.KQ",
