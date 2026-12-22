@@ -32,10 +32,12 @@
     .scroll { max-height: 220px; overflow-y: auto; }
     details summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); }
     .manage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
-    .btn { padding: 6px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #1f2328; background: #1f2328; color: #fff; cursor: pointer; text-align: center; }
+    .btn { padding: 6px 8px; font-size: 12px; border-radius: 6px; border: 1px solid #1f2328; background: #1f2328; color: #fff; cursor: pointer; text-align: center; text-decoration: none; }
     .btn.ghost { background: #fff; color: #1f2328; border-color: var(--line); }
     .btn.del { background: #fff; color: var(--up); border-color: #f5c2c7; }
+    .btn.run { background: #0969da; border-color: #0969da; color: #fff; }
     .span2 { grid-column: span 2; }
+    .pat-msg { font-size: 11px; color: var(--muted); margin-top: 2px; min-height: 14px; }
   </style>
 </head>
 <body>
@@ -121,7 +123,7 @@
 
   <div class="card">
     <details>
-      <summary>종목 추가·삭제 / JSON 백업·복원</summary>
+      <summary>종목 추가·삭제 / JSON 백업·복원 / Actions 실행</summary>
       <div class="manage-grid">
         <input id="newName" class="txt-inp" type="text" placeholder="종목명" />
         <input id="newSymbol" class="txt-inp" type="text" placeholder="티커 (예: 005930.KS)" />
@@ -133,12 +135,28 @@
           <input id="importFile" type="file" accept=".json,application/json" style="display:none;" />
         </label>
         <button type="button" class="btn ghost span2" id="btnRefresh">종가 즉시 재조회</button>
+
+        <input id="inPat" class="txt-inp span2" type="password" autocomplete="off" placeholder="Fine-grained PAT (Actions R/W)" />
+        <button type="button" class="btn ghost" id="btnSavePat">PAT 저장</button>
+        <button type="button" class="btn del" id="btnClearPat">PAT 삭제</button>
+        <button type="button" class="btn run span2" id="btnDispatch">Actions 워크플로우 바로 실행</button>
+        <div id="patStatus" class="pat-msg span2"></div>
+        <a class="btn ghost span2"
+           href="https://github.com/giogim38-collab/my-jp-study/actions/workflows/fetch-prices.yml"
+           target="_blank" rel="noopener">
+          GitHub Actions 실행 이력 열기
+        </a>
       </div>
     </details>
   </div>
 
 <script>
   const STORE_KEY = "jp_stock_clean_v3";
+  const PAT_KEY = "jp_stock_gh_pat_v1";
+  const GH_OWNER = "giogim38-collab";
+  const GH_REPO = "my-jp-study";
+  const WORKFLOW_FILE = "fetch-prices.yml";
+  const WORKFLOW_REF = "main";
   const REFRESH_MS = 10 * 60 * 1000;
   const DEFAULT_STOCKS = [
     { name: "SK하이닉스", symbol: "000660.KS" },
@@ -330,9 +348,18 @@
     el.addEventListener("change", commit);
   }
 
+  function syncPatUi() {
+    const saved = localStorage.getItem(PAT_KEY) || "";
+    document.getElementById("inPat").value = saved;
+    document.getElementById("patStatus").textContent = saved
+      ? "PAT 저장됨 (브라우저 localStorage)"
+      : "PAT 미저장 (Actions: Read and write 필요)";
+  }
+
   document.getElementById("inCapital").value = formatComma(state.capital, false);
   document.getElementById("inCash").value = formatComma(state.cash, false);
   renderStockInputs();
+  syncPatUi();
 
   document.getElementById("btnKospi").onclick = () => openIndexPanel("^KS11", "코스피");
   document.getElementById("btnKosdaq").onclick = () => openIndexPanel("^KQ11", "코스닥");
@@ -442,6 +469,52 @@
       alert("JSON 파일을 읽는 중 오류가 발생했습니다.");
     } finally {
       e.target.value = "";
+    }
+  };
+
+  document.getElementById("btnSavePat").onclick = () => {
+    const pat = document.getElementById("inPat").value.trim();
+    if (!pat) return alert("토큰을 입력하세요.");
+    localStorage.setItem(PAT_KEY, pat);
+    syncPatUi();
+  };
+
+  document.getElementById("btnClearPat").onclick = () => {
+    localStorage.removeItem(PAT_KEY);
+    syncPatUi();
+  };
+
+  document.getElementById("btnDispatch").onclick = async () => {
+    const pat = (document.getElementById("inPat").value || localStorage.getItem(PAT_KEY) || "").trim();
+    const msgEl = document.getElementById("patStatus");
+    if (!pat) {
+      msgEl.textContent = "먼저 Fine-grained PAT를 저장하세요.";
+      return;
+    }
+    localStorage.setItem(PAT_KEY, pat);
+    msgEl.textContent = "워크플로우 실행 요청 중...";
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`,
+        {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${pat}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ref: WORKFLOW_REF })
+        }
+      );
+      if (res.status === 204) {
+        msgEl.textContent = "실행 요청 완료! 잠시 후 prices.json이 갱신됩니다.";
+      } else {
+        const err = await res.json().catch(() => ({}));
+        msgEl.textContent = `실패 (${res.status}): ${err.message || "권한 또는 브랜치 확인"}`;
+      }
+    } catch {
+      msgEl.textContent = "네트워크 오류로 실행하지 못했습니다.";
     }
   };
 
