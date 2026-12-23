@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>가족 행사 관리 및 알림</title>
+  <script src="https://cdn.jsdelivr.net/npm/korean-lunar-calendar/dist/korean-lunar-calendar.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    button:hover, .btn:hover { background: #f3f4f6; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.85rem;
+      color: var(--muted);
+      gap: 4px;
+    }
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .event-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #fafbfc;
+    }
+    .event-item.soon {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .event-item.today {
+      border-color: #f87171;
+      background: #fef2f2;
+    }
+    .event-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .event-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .event-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+    .badge {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .badge.dday { background: #dbeafe; color: #1e40af; }
+    .badge.today { background: #dc2626; color: #fff; }
+    .badge.lunar { background: #fef3c7; color: #92400e; }
+    .badge.solar { background: #dcfce7; color: #166534; }
+    .event-meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .event-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 0;
+    }
+    .hidden { display: none; }
+    .note {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>가족 행사 관리 및 알림</h1>
+        <p class="subtitle">양력·음력 생일, 기념일, 기일을 자유롭게 추가·삭제하고 구글 캘린더(.ics)로 내보내세요.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn-primary" onclick="exportICS()">구글 캘린더(.ics) 내보내기</button>
+        <button onclick="exportJSON()">JSON 백업</button>
+        <button onclick="document.getElementById('jsonFile').click()">JSON 불러오기</button>
+        <input id="jsonFile" type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+      </div>
+    </header>
+
+    <section class="card">
+      <h2 id="formTitle">새 행사 추가</h2>
+      <form id="eventForm" onsubmit="saveEvent(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <label>
+            행사명
+            <input type="text" id="title" placeholder="예: 아내 생일, 어머님 기일" required />
+          </label>
+          <label>
+            분류
+            <select id="category">
+              <option value="생일">생일</option>
+              <option value="기념일">기념일</option>
+              <option value="기일/제사">기일/제사</option>
+              <option value="기타">기타</option>
+            </select>
+          </label>
+          <label>
+            양력 / 음력
+            <select id="calType">
+              <option value="solar">양력</option>
+              <option value="lunar">음력</option>
+            </select>
+          </label>
+          <label>
+            월 (1~12)
+            <input type="number" id="month" min="1" max="12" required />
+          </label>
+          <label>
+            일 (1~31)
+            <input type="number" id="day" min="1" max="31" required />
+          </label>
+          <label>
+            알림 설정 (.ics)
+            <select id="alarm">
+              <option value="both">당일 + 하루 전 오전 9시</option>
+              <option value="day9">당일 오전 9시</option>
+              <option value="prev9">하루 전 오전 9시</option>
+              <option value="none">알림 없음</option>
+            </select>
+          </label>
+        </div>
+        <div style="margin-bottom: 12px;">
+          <label>
+            메모 (선택)
+            <input type="text" id="memo" placeholder="예: 1990년 12월 2일 결혼, 선물 준비 등" />
+          </label>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn-primary" id="submitBtn">추가하기</button>
+          <button type="button" id="cancelEditBtn" class="hidden" onclick="resetForm()">수정 취소</button>
+        </div>
+      </form>
+      <p class="note">※ 음력 행사는 내보내기 시 앞으로 15년 치 양력 날짜가 자동 계산되어 구글 캘린더에 등록됩니다.</p>
+    </section>
+
+    <section class="card">
+      <h2>다가오는 가족 행사 (<span id="count">0</span>건)</h2>
+      <div id="eventList" class="event-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "family_events_manager_v1";
+
+    const DEFAULT_EVENTS = [
+      {
+        id: "init-1",
+        title: "내 생일",
+        category: "생일",
+        calType: "solar",
+        month: 9,
+        day: 4,
+        alarm: "day9",
+        memo: "실제 생일 (양력 9월 4일)"
+      },
+      {
+        id: "init-2",
+        title: "딸 보라 생일",
+        category: "생일",
+        calType: "solar",
+        month: 11,
+        day: 1,
+        alarm: "day9",
+        memo: ""
+      },
+      {
+        id: "init-3",
+        title: "결혼기념일",
+        category: "기념일",
+        calType: "solar",
+        month: 12,
+        day: 2,
+        alarm: "day9",
+        memo: "1990년 12월 2일~"
+      }
+    ];
+
+    function loadEvents() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...DEFAULT_EVENTS];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_EVENTS];
+      } catch {
+        return [...DEFAULT_EVENTS];
+      }
+    }
+
+    function persistEvents(events) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    }
+
+    function lunarToSolarDate(year, lMonth, lDay) {
+      try {
+        const cal = new KoreanLunarCalendar();
+        const ok = cal.setLunarDate(year, lMonth, lDay, false);
+        if (!ok) return null;
+        const s = cal.getSolarCalendar();
+        return new Date(s.year, s.month - 1, s.day);
+      } catch {
+        return null;
+      }
+    }
+
+    function getNextOccurrence(ev) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+      for (let offset = 0; offset <= 2; offset++) {
+        const y = today.getFullYear() + offset;
+        let targetDate = null;
+
+        if (ev.calType === "solar") {
+          targetDate = new Date(y, ev.month - 1, ev.day);
+          if (targetDate.getMonth() !== ev.month - 1) continue;
+        } else {
+          targetDate = lunarToSolarDate(y, ev.month, ev.day);
+        }
+
+        if (targetDate && targetDate >= today) {
+          const diffDays = Math.round((targetDate - today) / (1000 * 60 * 60 * 24));
+          return { date: targetDate, diffDays };
+        }
+      }
+      return { date: null, diffDays: 9999 };
+    }
+
+    function formatDate(d) {
+      if (!d) return "날짜 계산 불가";
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const week = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()];
+      return `${y}-${m}-${day} (${week})`;
+    }
+
+    function render() {
+      const events = loadEvents();
+      const enriched = events.map(ev => ({
+        ...ev,
+        next: getNextOccurrence(ev)
+      })).sort((a, b) => a.next.diffDays - b.next.diffDays);
+
+      document.getElementById("count").textContent = enriched.length;
+      const listEl = document.getElementById("eventList");
+
+      if (enriched.length === 0) {
+        listEl.innerHTML = `<div class="empty">등록된 가족 행사가 없습니다. 위 입력창에서 추가해 보세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = enriched.map(ev => {
+        const ddayText = ev.next.diffDays === 0 ? "D-Day (오늘)" : `D-${ev.next.diffDays}`;
+        const itemClass = ev.next.diffDays === 0 ? "event-item today" : (ev.next.diffDays <= 7 ? "event-item soon" : "event-item");
+        const ddayBadge = ev.next.diffDays === 0 ? "badge today" : "badge dday";
+        const typeLabel = ev.calType === "lunar" ? "음력" : "양력";
+        const typeBadge = ev.calType === "lunar" ? "badge lunar" : "badge solar";
+        const alarmMap = {
+          both: "당일+하루 전 09:00",
+          day9: "당일 09:00",
+          prev9: "하루 전 09:00",
+          none: "알림 없음"
+        };
+
+        return `
+          <div class="${itemClass}">
+            <div class="event-info">
+              <div class="event-title-row">
+                <span class="${ddayBadge}">${ddayText}</span>
+                <span class="event-title">${escapeHtml(ev.title)}</span>
+                <span class="badge">${escapeHtml(ev.category || "기타")}</span>
+                <span class="${typeBadge}">${typeLabel} ${ev.month}월 ${ev.day}일</span>
+              </div>
+              <div class="event-meta">
+                다음 날짜: <strong>${formatDate(ev.next.date)}</strong> · 알림: ${alarmMap[ev.alarm || "day9"]}
+                ${ev.memo ? ` · ${escapeHtml(ev.memo)}` : ""}
+              </div>
+            </div>
+            <div class="event-actions">
+              <button onclick="editEvent('${ev.id}')">수정</button>
+              <button class="btn-danger" onclick="deleteEvent('${ev.id}')">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function saveEvent(e) {
+      e.preventDefault();
+      const events = loadEvents();
+      const editId = document.getElementById("editId").value;
+
+      const item = {
+        id: editId || "ev-" + Date.now(),
+        title: document.getElementById("title").value.trim(),
+        category: document.getElementById("category").value,
+        calType: document.getElementById("calType").value,
+        month: parseInt(document.getElementById("month").value, 10),
+        day: parseInt(document.getElementById("day").value, 10),
+        alarm: document.getElementById("alarm").value,
+        memo: document.getElementById("memo").value.trim()
+      };
+
+      if (editId) {
+        const idx = events.findIndex(x => x.id === editId);
+        if (idx !== -1) events[idx] = item;
+      } else {
+        events.push(item);
+      }
+
+      persistEvents(events);
+      resetForm();
+      render();
+    }
+
+    function editEvent(id) {
+      const ev = loadEvents().find(x => x.id === id);
+      if (!ev) return;
+      document.getElementById("editId").value = ev.id;
+      document.getElementById("title").value = ev.title;
+      document.getElementById("category").value = ev.category || "기타";
+      document.getElementById("calType").value = ev.calType;
+      document.getElementById("month").value = ev.month;
+      document.getElementById("day").value = ev.day;
+      document.getElementById("alarm").value = ev.alarm || "day9";
+      document.getElementById("memo").value = ev.memo || "";
+
+      document.getElementById("formTitle").textContent = "행사 수정";
+      document.getElementById("submitBtn").textContent = "수정 저장";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteEvent(id) {
+      const events = loadEvents();
+      const target = events.find(x => x.id === id);
+      if (!target) return;
+      if (!confirm(`"${target.title}" 일정을 삭제하시겠습니까?`)) return;
+      persistEvents(events.filter(x => x.id !== id));
+      render();
+    }
+
+    function resetForm() {
+      document.getElementById("eventForm").reset();
+      document.getElementById("editId").value = "";
+      document.getElementById("formTitle").textContent = "새 행사 추가";
+      document.getElementById("submitBtn").textContent = "추가하기";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+    }
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function toICSDate(d) {
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+    }
+
+    function makeAlarms(title, alarmType) {
+      const out = [];
+      if (alarmType === "day9" || alarmType === "both") {
+        out.push(
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:${title}`,
+          "TRIGGER:PT9H",
+          "END:VALARM"
+        );
+      }
+      if (alarmType === "prev9" || alarmType === "both") {
+        out.push(
+          "BEGIN:VALARM",
+          "ACTION:DISPLAY",
+          `DESCRIPTION:[내일] ${title}`,
+          "TRIGGER:-PT15H",
+          "END:VALARM"
+        );
+      }
+      return out;
+    }
+
+    function exportICS() {
+      const events = loadEvents();
+      const nowYear = new Date().getFullYear();
+      const dtstamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Family Events Manager//KR",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:가족 행사",
+        "X-WR-TIMEZONE:Asia/Seoul"
+      ];
+
+      events.forEach(ev => {
+        const desc = `${ev.calType === "lunar" ? "음력" : "양력"} ${ev.month}월 ${ev.day}일${ev.memo ? " - " + ev.memo : ""}`;
+
+        if (ev.calType === "solar") {
+          const start = new Date(nowYear, ev.month - 1, ev.day);
+          const end = new Date(start);
+          end.setDate(end.getDate() + 1);
+
+          lines.push(
+            "BEGIN:VEVENT",
+            `UID:${ev.id}@family-events`,
+            `DTSTAMP:${dtstamp}`,
+            `DTSTART;VALUE=DATE:${toICSDate(start)}`,
+            `DTEND;VALUE=DATE:${toICSDate(end)}`,
+            "RRULE:FREQ=YEARLY",
+            `SUMMARY:${ev.title}`,
+            `DESCRIPTION:${desc}`,
+            "STATUS:CONFIRMED",
+            "TRANSP:TRANSPARENT",
+            ...makeAlarms(ev.title, ev.alarm || "day9"),
+            "END:VEVENT"
+          );
+        } else {
+          for (let y = nowYear; y < nowYear + 15; y++) {
+            const start = lunarToSolarDate(y, ev.month, ev.day);
+            if (!start) continue;
+            const end = new Date(start);
+            end.setDate(end.getDate() + 1);
+
+            lines.push(
+              "BEGIN:VEVENT",
+              `UID:${ev.id}-${y}@family-events`,
+              `DTSTAMP:${dtstamp}`,
+              `DTSTART;VALUE=DATE:${toICSDate(start)}`,
+              `DTEND;VALUE=DATE:${toICSDate(end)}`,
+              `SUMMARY:${ev.title} (음력 ${ev.month}.${ev.day})`,
+              `DESCRIPTION:${desc}`,
+              "STATUS:CONFIRMED",
+              "TRANSP:TRANSPARENT",
+              ...makeAlarms(ev.title, ev.alarm || "day9"),
+              "END:VEVENT"
+            );
+          }
+        }
+      });
+
+      lines.push("END:VCALENDAR");
+      downloadFile("family_events.ics", lines.join("\r\n") + "\r\n", "text/calendar;charset=utf-8");
+    }
+
+    function exportJSON() {
+      const data = JSON.stringify(loadEvents(), null, 2);
+      downloadFile("family_events_backup.json", data, "application/json;charset=utf-8");
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          persistEvents(parsed);
+          render();
+          alert(`총 ${parsed.length}건의 행사를 불러왔습니다.`);
+        } catch {
+          alert("올바른 JSON 백업 파일이 아닙니다.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    render();
+  </script>
+</body>
+</html>
