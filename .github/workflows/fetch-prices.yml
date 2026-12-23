@@ -28,5 +28,8 @@ jobs:
           git add data/prices.json
           if ! git diff --staged --quiet; then
             git commit -m "update 20:00 KST prices"
-            git push
+            git pull --rebase --autostash origin ${{ github.ref_name }}
+            git push origin ${{ github.ref_name }}
+          else
+            echo "No changes in data/prices.json"
           fi
