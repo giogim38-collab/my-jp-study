@@ -314,19 +314,42 @@
     return `${hh}:${mm}`;
   }
 
+  function parsePricesJsonSafe(rawText) {
+    const sanitized = rawText.replace(/:\s*(NaN|Infinity|-Infinity)\b/g, ": null");
+    const parsed = JSON.parse(sanitized);
+    if (!Array.isArray(parsed)) throw new Error("JSON 형식 오류");
+    return parsed
+      .filter(r => r && r.date && r.symbol && Number.isFinite(Number(r.close)))
+      .map(r => ({
+        date: String(r.date),
+        symbol: String(r.symbol),
+        close: Number(r.close),
+        updated_at: r.updated_at ? String(r.updated_at) : ""
+      }));
+  }
+
   async function loadData() {
     try {
-      const res = await fetch("./data/prices.json?t=" + Date.now());
-      if (!res.ok) throw new Error();
-      rows = await res.json();
-      const kp = getHistory("^KS11")[0];
-      const kd = getHistory("^KQ11")[0];
-      document.getElementById("valKospi").textContent = kp ? Number(kp.close).toLocaleString() : "-";
-      document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
-      const stamp = getLatestUpdatedStamp(rows);
-      document.getElementById("statusLabel").textContent = rows.length ? `${stamp} 갱신 (${rows.length}건)` : "데이터 대기";
-    } catch {
-      document.getElementById("statusLabel").textContent = "자동 수집 대기 중";
+      const res = await fetch("./data/prices.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rawText = await res.text();
+      const validRows = parsePricesJsonSafe(rawText);
+
+      if (validRows.length > 0) {
+        rows = validRows;
+        const kp = getHistory("^KS11")[0];
+        const kd = getHistory("^KQ11")[0];
+        document.getElementById("valKospi").textContent = kp ? Number(kp.close).toLocaleString() : "-";
+        document.getElementById("valKosdaq").textContent = kd ? Number(kd.close).toLocaleString() : "-";
+        const stamp = getLatestUpdatedStamp(rows);
+        document.getElementById("statusLabel").textContent = `${stamp} 갱신 (${rows.length}건)`;
+      } else {
+        document.getElementById("statusLabel").textContent =
+          rows.length ? `${getLatestUpdatedStamp(rows)} (유효행 없음·기존유지)` : "데이터 대기";
+      }
+    } catch (err) {
+      document.getElementById("statusLabel").textContent =
+        rows.length ? `${getLatestUpdatedStamp(rows)} (재조회 실패·기존유지)` : `불러오기 실패 (${err.message})`;
     }
     renderSummary();
     renderStock();
