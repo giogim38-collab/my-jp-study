@@ -1,1 +1,978 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>부부 건강검진 관리</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f4f6f9;
+      --low-color: #1d4ed8;
+      --high-color: #dc2626;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate { animation: modalFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 10px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-animate { animation: toastSlide 0.18s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
 
+  <!-- 최상단 고정 헤더: 남편/부인 탭 + 연도 선택 + 백업/복원/초기화 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-xl mx-auto px-3 pt-2.5 pb-2 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold tracking-tight text-slate-900 leading-tight">부부 건강검진 관리</h1>
+          <p id="personMetaSub" class="text-[10px] text-slate-500 truncate">동군산병원 · 2018~2026 통합</p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <select id="yearSelect" aria-label="연도 선택"
+            class="text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </select>
+          <button type="button" onclick="exportJsonBackup()" title="JSON 내보내기"
+            class="text-[11px] font-bold bg-slate-900 text-white rounded-xl px-2.5 py-1.5">내보내기</button>
+          <button type="button" onclick="triggerJsonRestore()" title="JSON 불러오기"
+            class="text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded-xl px-2 py-1.5">불러오기</button>
+          <button type="button" onclick="openResetConfirm()" title="초기화"
+            class="text-[11px] font-bold bg-white text-slate-600 border border-slate-200 rounded-xl px-2 py-1.5">초기화</button>
+          <input id="jsonRestoreInput" type="file" accept=".json,application/json" class="hidden" onchange="handleJsonRestore(event)" />
+        </div>
+      </div>
+
+      <!-- 남편 / 부인 선택 탭 -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist">
+        <button id="tabHusband" role="tab" aria-selected="true" onclick="switchPerson('husband')"
+          class="py-2 px-2.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-xs">
+          남편 (김기오 · 70)
+        </button>
+        <button id="tabWife" role="tab" aria-selected="false" onclick="switchPerson('wife')"
+          class="py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
+          부인 (김윤희 · 62)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 화면 -->
+  <main class="flex-1 w-full max-w-xl mx-auto px-3 pt-2.5 pb-24 space-y-2.5">
+
+    <!-- 요약 카드 -->
+    <section class="grid grid-cols-4 gap-1.5" aria-label="검진 요약">
+      <div class="bg-white rounded-xl p-2 border border-slate-200/80 text-center">
+        <div class="text-[10px] font-semibold text-slate-500">전체</div>
+        <div id="statTotal" class="text-base font-extrabold text-slate-900">0</div>
+      </div>
+      <div class="bg-emerald-50/80 rounded-xl p-2 border border-emerald-200/80 text-center">
+        <div class="text-[10px] font-semibold text-emerald-700">정상</div>
+        <div id="statNormal" class="text-base font-extrabold text-emerald-700">0</div>
+      </div>
+      <div class="bg-amber-50/80 rounded-xl p-2 border border-amber-200/80 text-center">
+        <div class="text-[10px] font-semibold text-amber-700">주의</div>
+        <div id="statWarn" class="text-base font-extrabold text-amber-700">0</div>
+      </div>
+      <div class="bg-red-50/80 rounded-xl p-2 border border-red-200/80 text-center">
+        <div class="text-[10px] font-semibold text-red-700">위험/소견</div>
+        <div id="statDanger" class="text-base font-extrabold text-red-700">0</div>
+      </div>
+    </section>
+
+    <!-- 카테고리 필터 -->
+    <section class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" aria-label="카테고리 필터">
+      <button data-cat="ALL" onclick="setCategory('ALL')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white">전체</button>
+      <button data-cat="BODY_BP" onclick="setCategory('BODY_BP')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">신체/혈압</button>
+      <button data-cat="GLUCOSE_LIPID" onclick="setCategory('GLUCOSE_LIPID')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">당뇨/지질</button>
+      <button data-cat="ORGAN_BLOOD" onclick="setCategory('ORGAN_BLOOD')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">간/신장/혈액</button>
+      <button data-cat="THY_TUMOR" onclick="setCategory('THY_TUMOR')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">갑상선/종양</button>
+      <button data-cat="GI_IMG_OTHER" onclick="setCategory('GI_IMG_OTHER')" class="cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">위장/영상/기타</button>
+    </section>
+
+    <!-- 색상 범례 -->
+    <div class="flex items-center justify-between text-[10px] text-slate-500 px-0.5">
+      <span>항목을 누르면 정상·위험 범위와 연도별 추이가 열립니다.</span>
+      <span class="flex items-center gap-2 font-semibold">
+        <span class="text-[#1d4ed8]">● 낮음</span>
+        <span class="text-[#dc2626]">● 높음</span>
+      </span>
+    </div>
+
+    <!-- 컴팩트 항목 리스트 (메인 화면은 깔끔하게 유지) -->
+    <section id="metricsList" class="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 shadow-xs overflow-hidden"></section>
+
+    <!-- 하단 추가/지우기 폼 -->
+    <section id="manageSection" class="bg-white rounded-2xl border border-slate-200/90 p-3.5 shadow-xs space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-extrabold text-slate-900">검진 기록 추가 및 지우기</h2>
+          <p class="text-[10px] text-slate-500">대상: <span id="manageTargetLabel" class="font-bold text-slate-700">남편 (김기오)</span></p>
+        </div>
+        <span id="saveStatus" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">자동저장됨</span>
+      </div>
+
+      <form id="addRecordForm" onsubmit="handleAddRecord(event)" class="space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="inputYear" class="block text-[10px] font-semibold text-slate-600 mb-0.5">연도</label>
+            <input id="inputYear" type="number" min="2000" max="2099" value="2026" required
+              class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="inputCategory" class="block text-[10px] font-semibold text-slate-600 mb-0.5">카테고리</label>
+            <select id="inputCategory"
+              class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="BODY_BP">신체/혈압</option>
+              <option value="GLUCOSE_LIPID">당뇨/지질</option>
+              <option value="ORGAN_BLOOD">간/신장/혈액</option>
+              <option value="THY_TUMOR">갑상선/종양</option>
+              <option value="GI_IMG_OTHER">위장/영상/기타</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="inputMetricSelect" class="block text-[10px] font-semibold text-slate-600 mb-0.5">항목</label>
+            <select id="inputMetricSelect" onchange="handleMetricSelectChange()"
+              class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label for="inputValue" class="block text-[10px] font-semibold text-slate-600 mb-0.5">검진결과</label>
+            <input id="inputValue" type="text" required placeholder="예: 120 또는 정상"
+              class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div id="customMetricWrap" class="hidden grid-cols-3 gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <input id="inputCustomMetric" type="text" placeholder="새 항목명" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />
+          <input id="inputCustomUnit" type="text" placeholder="단위" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />
+          <input id="inputCustomRange" type="text" placeholder="정상범위" class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs" />
+          <input id="inputCustomDanger" type="text" placeholder="주의/위험범위" class="col-span-3 rounded-lg border border-rose-200 bg-rose-50/50 px-2 py-1.5 text-xs" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 pt-1">
+          <button type="submit" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ 추가</button>
+          <button type="button" onclick="openDeleteModal('year')" class="py-2 px-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold">연도 지우기</button>
+          <button type="button" onclick="openDeleteModal('metric')" class="py-2 px-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold">항목 지우기</button>
+        </div>
+      </form>
+    </section>
+
+    <footer class="text-center text-[10px] text-slate-500 pb-2">
+      참고용 건강기록 정리 도구이며 의학적 진단을 대신하지 않습니다
+    </footer>
+  </main>
+
+  <!-- 하단 고정 바 -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200">
+    <div class="max-w-xl mx-auto px-3 py-2 grid grid-cols-3 gap-2">
+      <button type="button" onclick="focusAddForm()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">추가</button>
+      <button type="button" onclick="openDeleteModal('metric')" class="py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">지우기</button>
+      <button type="button" onclick="triggerJsonRestore()" class="py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">백업/복원</button>
+    </div>
+  </nav>
+
+  <!-- 세부항목 모달 (정상·위험 범위, SVG 추이 그래프, 연도별 기록) -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4" onclick="closeDetailModalOnBackdrop(event)">
+    <div class="modal-animate w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div class="min-w-0 pr-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="modalTitle" class="text-base font-extrabold text-slate-900 truncate">항목명</h3>
+            <span id="modalRiskBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full border">정상</span>
+          </div>
+          <p id="modalSubtitle" class="text-[11px] text-slate-500 mt-0.5">연도별 추이</p>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">닫기</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-3.5">
+        <!-- 모달 내부 정상범위 / 주의·위험범위 2카드 -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-3">
+            <div class="text-[10px] font-extrabold text-emerald-800">정상 범위</div>
+            <div id="modalNormalRange" class="text-xs font-bold text-emerald-950 mt-1 leading-snug">-</div>
+          </div>
+          <div class="rounded-2xl bg-rose-50/90 border border-rose-200 p-3">
+            <div class="text-[10px] font-extrabold text-rose-800">주의 · 위험 범위</div>
+            <div id="modalDangerRange" class="text-xs font-bold text-rose-950 mt-1 leading-snug">-</div>
+          </div>
+        </div>
+
+        <!-- SVG 추이 그래프 -->
+        <div id="chartSection" class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-700">연도별 추이 (정상밴드 · 위험선)</span>
+            <span id="chartUnitLabel" class="text-[10px] text-slate-500"></span>
+          </div>
+          <div id="svgChartContainer" class="w-full"></div>
+        </div>
+
+        <!-- 연도별 기록 -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 mb-1.5">연도별 검진 기록</h4>
+          <div id="modalHistoryList" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-100 bg-white">
+        <button type="button" onclick="closeDetailModal()" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-bold">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제 / 초기화 확인 모달 -->
+  <div id="actionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" onclick="closeActionModalOnBackdrop(event)">
+    <div class="modal-animate w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 space-y-4">
+      <div>
+        <h3 id="actionModalTitle" class="text-base font-extrabold text-slate-900">삭제 확인</h3>
+        <p id="actionModalDesc" class="text-xs text-slate-500 mt-1">대상을 선택하세요.</p>
+      </div>
+      <div id="actionSelectWrap">
+        <select id="actionTargetSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeActionModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
+        <button id="actionConfirmBtn" type="button" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 hidden toast-animate">
+    <div id="toastText" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'couple_health_v1_clean_2026';
+
+    const METRIC_META = {
+      // 신체/혈압
+      '키': { category: 'BODY_BP', unit: 'cm', refLow: null, refHigh: null, normalText: '연령대 참고 기록', dangerText: '급격한 신장 변화 시 관찰', evalFn: () => ({ status: 'normal', direction: 'none', label: '기록' }) },
+      '몸무게': { category: 'BODY_BP', unit: 'kg', refLow: null, refHigh: null, normalText: '참고 기록', dangerText: '±3kg 이상 급변 시 주의', evalFn: () => ({ status: 'normal', direction: 'none', label: '기록' }) },
+      '비만도': { category: 'BODY_BP', unit: '%', refLow: 90, refHigh: 110, normalText: '90~110%', dangerText: '저체중 <90% · 과체중/비만 >110%', evalFn: (v) => v < 90 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 110 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '체질량지수(BMI)': { category: 'BODY_BP', unit: 'kg/m²', refLow: 18.5, refHigh: 24.9, dangerHigh: 30, normalText: '18.5~24.9 kg/m²', dangerText: '저체중 <18.5 · 과체중 25~29.9 · 비만 30+', evalFn: (v) => v < 18.5 ? { status: 'warn', direction: 'low', label: '저체중' } : v >= 30 ? { status: 'danger', direction: 'high', label: '비만' } : v > 24.9 ? { status: 'warn', direction: 'high', label: '과체중' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '허리둘레': { category: 'BODY_BP', unit: 'cm', refLow: null, refHigh: 85, dangerHigh: 90, normalText: (p) => p === 'wife' ? '~80 cm 미만' : '~85 cm 미만', dangerText: (p) => p === 'wife' ? '주의 80~84.9 · 위험 85+ cm' : '주의 85~89.9 · 위험 90+ cm', evalFn: (v, p) => { const w = p === 'wife' ? 80 : 85, d = p === 'wife' ? 85 : 90; return v >= d ? { status: 'danger', direction: 'high', label: '위험' } : v >= w ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' }; } },
+      '복부비만 의견': { category: 'BODY_BP', unit: '', normalText: '정상', dangerText: '복부비만 의심 시 대사관리', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'high', label: '주의' } },
+      '혈압-수축기': { category: 'BODY_BP', unit: 'mmHg', refLow: 90, refHigh: 120, dangerLow: 90, dangerHigh: 140, normalText: '90~120 mmHg', dangerText: '저혈압 <90 · 주의 120~139 · 위험 140+', evalFn: (v) => v < 90 ? { status: 'danger', direction: 'low', label: '저혈압' } : v >= 140 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 120 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '혈압-이완기': { category: 'BODY_BP', unit: 'mmHg', refLow: 60, refHigh: 80, dangerLow: 60, dangerHigh: 90, normalText: '60~80 mmHg', dangerText: '낮음 <60 · 주의 80~89 · 위험 90+', evalFn: (v) => v < 60 ? { status: 'warn', direction: 'low', label: '낮음' } : v >= 90 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 80 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '혈압-결과': { category: 'BODY_BP', unit: '', normalText: '정상 / 안전', dangerText: '고혈압전단계 120~139 · 의심 140+', evalFn: (v) => String(v).includes('의심') ? { status: 'danger', direction: 'high', label: '의심' } : String(v).includes('전단계') ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '시력(좌)': { category: 'BODY_BP', unit: '', refLow: 0.8, refHigh: null, dangerLow: 0.5, normalText: '0.8 이상', dangerText: '주의 0.5~0.7 · 저하 <0.5', evalFn: (v) => v < 0.5 ? { status: 'danger', direction: 'low', label: '저하' } : v < 0.8 ? { status: 'warn', direction: 'low', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '시력(우)': { category: 'BODY_BP', unit: '', refLow: 0.8, refHigh: null, dangerLow: 0.5, normalText: '0.8 이상', dangerText: '주의 0.5~0.7 · 저하 <0.5', evalFn: (v) => v < 0.5 ? { status: 'danger', direction: 'low', label: '저하' } : v < 0.8 ? { status: 'warn', direction: 'low', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '안저': { category: 'BODY_BP', unit: '', normalText: '특이소견 없음', dangerText: '망막변화 시 안과진료', evalFn: (v) => String(v).includes('없음') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '관찰' } },
+      '청각': { category: 'BODY_BP', unit: '', normalText: '좌/우 정상', dangerText: '40dB 이상 난청 의심 시 상담', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '관찰' } },
+
+      // 당뇨/지질
+      '공복혈당': { category: 'GLUCOSE_LIPID', unit: 'mg/dL', refLow: 70, refHigh: 99, dangerHigh: 126, normalText: '70~99 mg/dL', dangerText: '주의 100~125 · 당뇨위험 126+', evalFn: (v) => v < 70 ? { status: 'warn', direction: 'low', label: '낮음' } : v >= 126 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 100 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '당화혈색소': { category: 'GLUCOSE_LIPID', unit: '%', refLow: 4.3, refHigh: 5.6, dangerHigh: 6.5, normalText: '4.3~5.6%', dangerText: '경계 5.7~6.4 · 당뇨위험 6.5%+', evalFn: (v) => v >= 6.5 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 5.7 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '당뇨 의견': { category: 'GLUCOSE_LIPID', unit: '', normalText: '정상', dangerText: '공복혈당장애·당뇨 의심 시 진료', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : String(v).includes('의심') ? { status: 'danger', direction: 'high', label: '의심' } : { status: 'warn', direction: 'high', label: '주의' } },
+      '아밀라제': { category: 'GLUCOSE_LIPID', unit: 'U/L', refLow: 28, refHigh: 100, dangerHigh: 100, normalText: '28~100 U/L', dangerText: '췌장·침샘 주의 <28 또는 >100', evalFn: (v) => v > 100 ? { status: 'warn', direction: 'high', label: '높음' } : v < 28 ? { status: 'warn', direction: 'low', label: '낮음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '리파아제': { category: 'GLUCOSE_LIPID', unit: 'IU/L', refLow: 0, refHigh: 60, dangerHigh: 60, normalText: '0~60 IU/L', dangerText: '췌장염 주의 >60 IU/L', evalFn: (v) => v > 60 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '총콜레스테롤': { category: 'GLUCOSE_LIPID', unit: 'mg/dL', refLow: 0, refHigh: 199, dangerHigh: 240, normalText: '~199 mg/dL', dangerText: '주의 200~239 · 위험 240+', evalFn: (v) => v >= 240 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 200 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '고밀도콜레스테롤': { category: 'GLUCOSE_LIPID', unit: 'mg/dL', refLow: 60, refHigh: 999, dangerLow: 40, normalText: '60 mg/dL 이상', dangerText: '주의 40~59 · 위험 <40', evalFn: (v) => v <= 39 ? { status: 'danger', direction: 'low', label: '위험' } : v < 60 ? { status: 'warn', direction: 'low', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '저밀도콜레스테롤': { category: 'GLUCOSE_LIPID', unit: 'mg/dL', refLow: 0, refHigh: 129, dangerHigh: 160, normalText: '~129 mg/dL', dangerText: '주의 130~159 · 위험 160+', evalFn: (v) => v >= 160 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 130 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '중성지방': { category: 'GLUCOSE_LIPID', unit: 'mg/dL', refLow: 0, refHigh: 149, dangerHigh: 200, normalText: '~149 mg/dL', dangerText: '주의 150~199 · 위험 200+', evalFn: (v) => v >= 200 ? { status: 'danger', direction: 'high', label: '위험' } : v >= 150 ? { status: 'warn', direction: 'high', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+
+      // 간/신장/혈액
+      '혈색소': { category: 'ORGAN_BLOOD', unit: 'g/dL', refLow: 12.0, refHigh: 16.5, normalText: (p) => p === 'wife' ? '12.0~15.5 g/dL' : '13.0~18.0 g/dL', dangerText: (p) => p === 'wife' ? '빈혈 <12.0 · 과다 >15.5' : '빈혈 <13.0 · 과다 >18.0', evalFn: (v, p) => { const min = p === 'wife' ? 12.0 : 13.0, max = p === 'wife' ? 15.5 : 18.0; return v < min ? { status: 'danger', direction: 'low', label: '낮음' } : v > max ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' }; } },
+      '빈혈 의견': { category: 'ORGAN_BLOOD', unit: '', normalText: '정상', dangerText: '빈혈 의심 시 철분·페리틴 확인', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '관찰' } },
+      '백혈구': { category: 'ORGAN_BLOOD', unit: '×10³/uL', refLow: 4.0, refHigh: 10.0, dangerHigh: 10.0, normalText: '4.00~10.00', dangerText: '낮음 <4.0 · 위험 >10.0', evalFn: (v) => v < 4.0 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 10.0 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '혈소판': { category: 'ORGAN_BLOOD', unit: '×10³/uL', refLow: 150, refHigh: 450, normalText: '150~450', dangerText: '낮음 <150 · 높음 >450', evalFn: (v) => v < 150 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 450 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'ESR': { category: 'ORGAN_BLOOD', unit: 'mm/hr', refLow: 0, refHigh: 15, dangerHigh: 15, normalText: '0~15 mm/hr', dangerText: '염증 주의 >15 mm/hr', evalFn: (v) => v > 15 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '페리틴': { category: 'ORGAN_BLOOD', unit: 'ng/mL', refLow: 13, refHigh: 400, normalText: (p) => p === 'wife' ? '13~150 ng/mL' : '30~400 ng/mL', dangerText: (p) => p === 'wife' ? '결핍 <13 · 과다 >150' : '결핍 <30 · 과다 >400', evalFn: (v, p) => { const min = p === 'wife' ? 13 : 30, max = p === 'wife' ? 150 : 400; return v < min ? { status: 'warn', direction: 'low', label: '낮음' } : v > max ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' }; } },
+      '비타민B12': { category: 'ORGAN_BLOOD', unit: 'pg/mL', refLow: 197, refHigh: 771, normalText: '197~771 pg/mL', dangerText: '결핍 <197 · 과다 >771', evalFn: (v) => v < 197 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 771 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '엽산': { category: 'ORGAN_BLOOD', unit: 'ng/mL', refLow: 3.89, refHigh: 26.8, dangerHigh: 26.8, normalText: '3.89~26.8 ng/mL', dangerText: '결핍 <3.89 · 과다 >26.8', evalFn: (v) => v < 3.89 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 26.8 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '요산': { category: 'ORGAN_BLOOD', unit: 'mg/dL', refLow: 2.4, refHigh: 7.0, normalText: (p) => p === 'wife' ? '2.4~6.1 mg/dL' : '3.4~7.0 mg/dL', dangerText: (p) => p === 'wife' ? '통풍 위험 >6.1' : '통풍 위험 >7.0', evalFn: (v, p) => { const max = p === 'wife' ? 6.1 : 7.0; return v > max ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' }; } },
+      'CRP': { category: 'ORGAN_BLOOD', unit: 'mg/dL', refLow: 0, refHigh: 0.5, dangerHigh: 0.5, normalText: '0.0~0.5 mg/dL', dangerText: '급성염증 위험 >0.5', evalFn: (v) => v > 0.5 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '비타민D': { category: 'ORGAN_BLOOD', unit: 'ng/mL', refLow: 30, refHigh: 50, dangerLow: 20, normalText: '30~50 ng/mL', dangerText: '결핍 <20 · 부족 20~29.9 · 과다 >50', evalFn: (v) => v < 20 ? { status: 'danger', direction: 'low', label: '결핍' } : v < 30 ? { status: 'warn', direction: 'low', label: '부족' } : v > 50 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'AST': { category: 'ORGAN_BLOOD', unit: 'U/L', refLow: 0, refHigh: 40, dangerHigh: 40, normalText: '~40 U/L', dangerText: '간기능 위험 >40 U/L', evalFn: (v) => v > 40 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'ALT': { category: 'ORGAN_BLOOD', unit: 'U/L', refLow: 0, refHigh: 35, dangerHigh: 35, normalText: '~35 U/L', dangerText: '간세포손상 위험 >35 U/L', evalFn: (v) => v > 35 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '감마지피티': { category: 'ORGAN_BLOOD', unit: 'U/L', refLow: 0, refHigh: 60, normalText: (p) => p === 'wife' ? '~40 U/L' : '~63 U/L', dangerText: (p) => p === 'wife' ? '간·담도 위험 >40 U/L' : '간·담도 위험 >63 U/L', evalFn: (v, p) => { const max = p === 'wife' ? 40 : 63; return v > max ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' }; } },
+      'BUN': { category: 'ORGAN_BLOOD', unit: 'mg/dL', refLow: 6, refHigh: 23, normalText: '6~23 mg/dL', dangerText: '신장·탈수 <6 또는 >23', evalFn: (v) => v > 23 ? { status: 'warn', direction: 'high', label: '높음' } : v < 6 ? { status: 'warn', direction: 'low', label: '낮음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '혈청크레아티닌': { category: 'ORGAN_BLOOD', unit: 'mg/dL', refLow: 0.5, refHigh: 1.2, dangerHigh: 1.2, normalText: '0.5~1.2 mg/dL', dangerText: '신기능 저하 위험 >1.2', evalFn: (v) => v > 1.2 ? { status: 'danger', direction: 'high', label: '높음' } : v < 0.5 ? { status: 'warn', direction: 'low', label: '낮음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '신사구체여과율': { category: 'ORGAN_BLOOD', unit: 'mL/min', refLow: 60, refHigh: null, dangerLow: 45, normalText: '60 mL/min 이상', dangerText: '주의 45~59 · 위험 <45', evalFn: (v) => v <= 44 ? { status: 'danger', direction: 'low', label: '위험' } : v < 60 ? { status: 'warn', direction: 'low', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '총칼슘': { category: 'ORGAN_BLOOD', unit: 'mg/dL', refLow: 8.2, refHigh: 10.2, dangerHigh: 10.2, normalText: '8.2~10.2 mg/dL', dangerText: '칼슘 이상 <8.2 또는 >10.2', evalFn: (v) => v < 8.2 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 10.2 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '요단백': { category: 'ORGAN_BLOOD', unit: '', normalText: '음성', dangerText: '약양성(+-) 추적 · 양성 상담', evalFn: (v) => String(v).includes('음성') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'high', label: '주의' } },
+
+      // 갑상선/종양
+      'Free T4': { category: 'THY_TUMOR', unit: 'ng/dL', refLow: 0.93, refHigh: 1.70, dangerLow: 0.93, normalText: '0.93~1.70 ng/dL', dangerText: '저하 <0.93 · 항진 >1.70', evalFn: (v) => v < 0.93 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 1.70 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'TSH': { category: 'THY_TUMOR', unit: 'uIU/mL', refLow: 0.27, refHigh: 4.20, dangerHigh: 4.20, normalText: '0.27~4.20 μIU/mL', dangerText: '갑상선기능저하 위험 >4.20', evalFn: (v) => v > 4.20 ? { status: 'danger', direction: 'high', label: '높음' } : v < 0.27 ? { status: 'warn', direction: 'low', label: '낮음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'T3': { category: 'THY_TUMOR', unit: 'ng/dL', refLow: 0.80, refHigh: 2.00, normalText: '0.80~2.00 ng/dL', dangerText: '저하 <0.80 · 항진 >2.00', evalFn: (v) => v < 0.80 ? { status: 'warn', direction: 'low', label: '낮음' } : v > 2.00 ? { status: 'warn', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '간암(AFP)': { category: 'THY_TUMOR', unit: 'ng/mL', refLow: 0, refHigh: 7.0, dangerHigh: 7.0, normalText: '0.0~7.0 ng/mL', dangerText: '상승 위험 >7.0', evalFn: (v) => v > 7.0 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      'CEA': { category: 'THY_TUMOR', unit: 'ng/mL', refLow: 0, refHigh: 4.7, dangerHigh: 4.7, normalText: '0.0~4.7 ng/mL', dangerText: '상승 위험 >4.7', evalFn: (v) => v > 4.7 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '난소암(CA125)': { category: 'THY_TUMOR', unit: 'U/mL', refLow: 0, refHigh: 35, dangerHigh: 35, normalText: '0.0~35 U/mL', dangerText: '상승 위험 >35', evalFn: (v) => v > 35 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '췌장암(CA19-9)': { category: 'THY_TUMOR', unit: 'U/mL', refLow: 0, refHigh: 27, dangerHigh: 27, normalText: '0.0~27 U/mL', dangerText: '상승 위험 >27', evalFn: (v) => v > 27 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '전립선암(PSA)': { category: 'THY_TUMOR', unit: 'ng/mL', refLow: 0, refHigh: 2.999, dangerHigh: 2.999, normalText: '0.0~2.999 ng/mL', dangerText: '상승 위험 >3.0', evalFn: (v) => v > 2.999 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+
+      // 위장/영상/기타
+      '펩시노겐비율': { category: 'GI_IMG_OTHER', unit: '', refLow: 3.0, refHigh: 20.0, dangerLow: 3.0, normalText: '3.0~20.0', dangerText: '위축성위염 주의 <3.0', evalFn: (v) => v < 3.0 ? { status: 'warn', direction: 'low', label: '낮음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '헬리코박터항체': { category: 'GI_IMG_OTHER', unit: 'EIU', refLow: 0, refHigh: 17.7, dangerHigh: 17.7, normalText: '0~17.7 EIU', dangerText: '양성/감염 위험 >17.7', evalFn: (v) => v > 17.7 ? { status: 'danger', direction: 'high', label: '높음' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '골밀도': { category: 'GI_IMG_OTHER', unit: '', normalText: 'T-score -1.0 이상', dangerText: '골감소증 -1.0~-2.4 · 골다공증 -2.5이하', evalFn: (v) => String(v).includes('다공증') ? { status: 'danger', direction: 'high', label: '위험' } : String(v).includes('감소증') ? { status: 'warn', direction: 'low', label: '주의' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '경동맥초음파': { category: 'GI_IMG_OTHER', unit: '', normalText: '특이소견 없음', dangerText: '협착 50%+·혈전 시 신경과/혈관외과', evalFn: (v) => String(v).includes('없음') ? { status: 'normal', direction: 'none', label: '정상' } : String(v).includes('협착') || String(v).includes('혈전') ? { status: 'danger', direction: 'high', label: '관찰필요' } : { status: 'warn', direction: 'none', label: '소견' } },
+      '심장초음파': { category: 'GI_IMG_OTHER', unit: '', normalText: '특이소견 없음', dangerText: '방·대동맥 확장(40mm+) 정기추적', evalFn: (v) => String(v).includes('없음') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'danger', direction: 'high', label: '관찰필요' } },
+      '상복부초음파': { category: 'GI_IMG_OTHER', unit: '', normalText: '정상', dangerText: '낭종·결절 크기 변화 연 1회 추적', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '관찰' } },
+      '부인과초음파': { category: 'GI_IMG_OTHER', unit: '', normalText: '특이소견 없음', dangerText: '자궁근종·난소낭종 크기 변화 추적', evalFn: (v) => String(v).includes('근종') ? { status: 'warn', direction: 'none', label: '관찰' } : { status: 'normal', direction: 'none', label: '정상' } },
+      '위내시경': { category: 'GI_IMG_OTHER', unit: '', normalText: '정상', dangerText: '위염·궤양 정기추적', evalFn: (v) => String(v).includes('정상') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '위염' } },
+      '대장내시경': { category: 'GI_IMG_OTHER', unit: '', normalText: '특이소견 없음', dangerText: '용종 절제 후 조직결과·주기 확인', evalFn: (v) => String(v).includes('없음') ? { status: 'normal', direction: 'none', label: '정상' } : { status: 'warn', direction: 'none', label: '소견' } },
+      '종합소견': { category: 'GI_IMG_OTHER', unit: '', normalText: '정상A', dangerText: '정상B(경계)·질환의심 항목 관리', evalFn: (v) => String(v).includes('경계') || String(v).includes('주의') ? { status: 'warn', direction: 'none', label: '경계' } : { status: 'normal', direction: 'none', label: '정상' } }
+    };
+
+    const INITIAL_DATA = {
+      husband: {
+        name: '남편 (김기오)',
+        meta: '남/70 · 등록번호 70244416 · 동군산병원',
+        records: {
+          '혈압-수축기': { 2018: 100, 2020: 115, 2022: 125, 2024: 142, 2026: 141 },
+          '혈압-이완기': { 2018: 58, 2020: 60, 2022: 62, 2024: 64, 2026: 73 },
+          '혈압-결과': { 2018: '안전', 2020: '정상', 2022: '고혈압전단계', 2024: '고혈압의심', 2026: '고혈압의심' },
+          '키': { 2018: 168.6, 2020: 169.1, 2022: 169, 2024: 168.4, 2026: 167.4 },
+          '몸무게': { 2018: 60.6, 2020: 61.5, 2022: 60, 2024: 60.9, 2026: 59.7 },
+          '비만도': { 2026: 98 },
+          '체질량지수(BMI)': { 2018: 21.3, 2020: 21.5, 2022: 21.0, 2024: 21.5, 2026: 21.3 },
+          '허리둘레': { 2018: 74, 2020: 79, 2022: 77, 2024: 79, 2026: 72.0 },
+          '복부비만 의견': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '정상' },
+          '시력(좌)': { 2018: 0.9, 2020: 0.8, 2022: 1.0, 2024: 0.4, 2026: 0.8 },
+          '시력(우)': { 2018: 0.9, 2020: 0.8, 2022: 0.7, 2024: 0.3, 2026: 0.9 },
+          '안저': { 2026: '특이소견 없음' },
+          '청각': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '좌/우 정상' },
+          '공복혈당': { 2018: 97, 2020: 97, 2022: 109, 2024: 100, 2026: 95 },
+          '당화혈색소': { 2024: 5.8, 2026: 5.6 },
+          '당뇨 의견': { 2018: '정상', 2020: '정상', 2022: '의심', 2024: '공복혈당장애의심', 2026: '정상' },
+          '아밀라제': { 2026: 114 },
+          '리파아제': { 2026: 37 },
+          '총콜레스테롤': { 2020: 128, 2024: 181, 2026: 121 },
+          '고밀도콜레스테롤': { 2020: 39, 2024: 64, 2026: 52 },
+          '저밀도콜레스테롤': { 2020: 77, 2024: 109, 2026: 64.8 },
+          '중성지방': { 2020: 57, 2024: 43, 2026: 19 },
+          '혈색소': { 2018: 13.9, 2020: 14.2, 2022: 13.7, 2024: 14.3, 2026: 13.8 },
+          '빈혈 의견': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '정상' },
+          '백혈구': { 2026: 4.48 },
+          '혈소판': { 2026: 201 },
+          'ESR': { 2026: 8 },
+          '페리틴': { 2026: 54.60 },
+          '비타민B12': { 2026: 515 },
+          '엽산': { 2026: 15.40 },
+          '요산': { 2026: 4.5 },
+          'CRP': { 2026: 0.06 },
+          '비타민D': { 2024: 36.5, 2026: 73.8 },
+          'AST': { 2018: 19, 2020: 21, 2022: 23, 2024: 26, 2026: 26 },
+          'ALT': { 2018: 12, 2020: 17, 2022: 17, 2024: 15, 2026: 18 },
+          '감마지피티': { 2018: 11, 2020: 13, 2022: 13, 2024: 10, 2026: 9 },
+          'BUN': { 2026: 12.6 },
+          '혈청크레아티닌': { 2018: 0.9, 2020: 1.04, 2022: 0.93, 2024: 0.7, 2026: 0.92 },
+          '신사구체여과율': { 2018: 91, 2020: 76, 2022: 86.7, 2024: 97, 2026: 84.6 },
+          '총칼슘': { 2024: 9.5, 2026: 9.8 },
+          '요단백': { 2026: '음성' },
+          'Free T4': { 2026: 0.87 },
+          'TSH': { 2026: 8.30 },
+          'T3': { 2026: 1.22 },
+          '간암(AFP)': { 2024: 2.15, 2026: 1.84 },
+          'CEA': { 2026: 3.15 },
+          '췌장암(CA19-9)': { 2024: 2.0, 2026: 2.00 },
+          '전립선암(PSA)': { 2026: 0.970 },
+          '펩시노겐비율': { 2026: 3.3 },
+          '헬리코박터항체': { 2026: 64.8 },
+          '골밀도': { 2026: '골감소증' },
+          '경동맥초음파': { 2024: '비후,혈전', 2026: '양측 협착(우 50%, 좌 40%)' },
+          '심장초음파': { 2026: '좌심방·대동맥 발살바동 확장(40mm)' },
+          '상복부초음파': { 2024: '간난종,신낭종', 2026: '간 낭종·양측 신장 낭종' },
+          '위내시경': { 2026: '만성 표재성 위염' },
+          '대장내시경': { 2026: '특이소견 없음' }
+        }
+      },
+      wife: {
+        name: '부인 (김윤희)',
+        meta: '여/62 · 등록번호 70159971 · 검진일 2026-03-31',
+        records: {
+          '혈압-수축기': { 2018: 100, 2020: 117, 2022: 126, 2024: 120, 2026: 108 },
+          '혈압-이완기': { 2018: 63, 2020: 76, 2022: 70, 2024: 72, 2026: 75 },
+          '혈압-결과': { 2018: '안전', 2020: '정상', 2022: '고혈압전단계', 2024: '고혈압전단계', 2026: '정상' },
+          '키': { 2018: 155.7, 2020: 155, 2022: 155, 2024: 155.1, 2026: 155.0 },
+          '몸무게': { 2018: 47.9, 2020: 47, 2022: 48.3, 2024: 48.5, 2026: 47.5 },
+          '비만도': { 2026: 96 },
+          '체질량지수(BMI)': { 2018: 19.8, 2020: 19.6, 2022: 20.1, 2024: 20.2, 2026: 19.8 },
+          '허리둘레': { 2018: 64, 2020: 68, 2022: 67, 2024: 64, 2026: 69.0 },
+          '복부비만 의견': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '정상' },
+          '시력(좌)': { 2018: 1.0, 2020: 1.0, 2022: 1.0, 2024: 1.2, 2026: 0.8 },
+          '시력(우)': { 2018: 1.0, 2020: 0.8, 2022: 0.7, 2024: 1.0, 2026: 0.6 },
+          '안저': { 2026: '특이소견 없음' },
+          '청각': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '좌/우 정상' },
+          '공복혈당': { 2018: 96, 2020: 101, 2022: 97, 2024: 94, 2026: 93 },
+          '당화혈색소': { 2024: 5.7, 2026: 5.7 },
+          '당뇨 의견': { 2018: '정상', 2020: '당료전단계', 2022: '정상', 2024: '정상', 2026: '경계(5.7%)' },
+          '아밀라제': { 2026: 142 },
+          '리파아제': { 2026: 50 },
+          '총콜레스테롤': { 2020: 229, 2024: 230, 2026: 250 },
+          '고밀도콜레스테롤': { 2020: 48, 2024: 49, 2026: 42 },
+          '저밀도콜레스테롤': { 2020: 155, 2024: 156, 2026: 171.7 },
+          '중성지방': { 2020: 126, 2024: 120, 2026: 182 },
+          '혈색소': { 2018: 13.5, 2020: 14.6, 2022: 13.7, 2024: 13.1, 2026: 14.0 },
+          '빈혈 의견': { 2018: '정상', 2020: '정상', 2022: '정상', 2024: '정상', 2026: '정상' },
+          '백혈구': { 2026: 5.49 },
+          '혈소판': { 2026: 349 },
+          'ESR': { 2026: 16 },
+          '페리틴': { 2026: 144.00 },
+          '비타민B12': { 2026: 583 },
+          '엽산': { 2026: 28.90 },
+          '요산': { 2026: 4.4 },
+          'CRP': { 2026: 0.03 },
+          '비타민D': { 2024: 34.8, 2026: 86.0 },
+          'AST': { 2018: 12, 2020: 18, 2022: 20, 2024: 15, 2026: 20 },
+          'ALT': { 2018: 10, 2020: 14, 2022: 13, 2024: 10, 2026: 15 },
+          '감마지피티': { 2018: 12, 2020: 12, 2022: 13, 2024: 11, 2026: 11 },
+          'BUN': { 2026: 10.6 },
+          '혈청크레아티닌': { 2018: 0.5, 2020: 0.87, 2022: 0.65, 2024: 0.5, 2026: 0.66 },
+          '신사구체여과율': { 2018: 136, 2020: 71, 2022: 99.5, 2024: 100, 2026: 94.7 },
+          '총칼슘': { 2024: 9.9, 2026: 10.5 },
+          '요단백': { 2026: '약양성(+-)' },
+          'Free T4': { 2026: 1.00 },
+          'TSH': { 2026: 2.52 },
+          'T3': { 2026: 1.41 },
+          '간암(AFP)': { 2024: 3.53, 2026: 4.07 },
+          'CEA': { 2026: 1.19 },
+          '난소암(CA125)': { 2026: 13.4 },
+          '췌장암(CA19-9)': { 2024: 5.06, 2026: 5.51 },
+          '펩시노겐비율': { 2026: 5.5 },
+          '헬리코박터항체': { 2026: 172.6 },
+          '골밀도': { 2024: '골감소증', 2026: '골감소증(T-score -2.1)' },
+          '경동맥초음파': { 2024: '소견없음', 2026: '특이소견 없음' },
+          '심장초음파': { 2026: '특이소견 없음' },
+          '상복부초음파': { 2024: '간 낭종', 2026: '간낭종·간결절(0.75cm)' },
+          '부인과초음파': { 2026: '자궁근종 3.4cm' },
+          '위내시경': { 2026: '만성 표재성 위염' },
+          '대장내시경': { 2026: '용종 6mm 제거·점막하 지방종' },
+          '종합소견': { 2026: '정상B(경계) · 단백뇨 주의' }
+        }
+      }
+    };
+
+    let state = {
+      person: 'husband',
+      selectedYear: 'LATEST',
+      category: 'ALL',
+      data: loadInitialData()
+    };
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(INITIAL_DATA);
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.husband && parsed.wife) return parsed;
+      } catch (e) {
+        console.warn('localStorage 복구 실패:', e);
+      }
+      return structuredClone(INITIAL_DATA);
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+        const el = document.getElementById('saveStatus');
+        if (el) {
+          el.textContent = '저장완료';
+          setTimeout(() => { el.textContent = '자동저장됨'; }, 1400);
+        }
+      } catch (e) {
+        showToast('저장 공간이 부족합니다.');
+      }
+    }
+
+    function getCurrentRecords() {
+      return state.data[state.person].records;
+    }
+
+    function getAvailableYears() {
+      const yearsSet = new Set();
+      Object.values(getCurrentRecords()).forEach(yearMap => {
+        Object.keys(yearMap).forEach(y => yearsSet.add(Number(y)));
+      });
+      return Array.from(yearsSet).sort((a, b) => b - a);
+    }
+
+    function getMeta(metricName) {
+      if (METRIC_META[metricName]) return METRIC_META[metricName];
+      const custom = state.data.customMeta && state.data.customMeta[metricName];
+      if (custom) {
+        return {
+          category: 'GI_IMG_OTHER',
+          unit: custom.unit || '',
+          normalText: custom.rangeText || '사용자 정의 기준',
+          dangerText: custom.dangerText || '기준치 초과/미달 시 상담',
+          evalFn: () => ({ status: 'normal', direction: 'none', label: '기록' })
+        };
+      }
+      return {
+        category: 'GI_IMG_OTHER',
+        unit: '',
+        normalText: '참고 기록',
+        dangerText: '이상 소견 시 진료 상담',
+        evalFn: () => ({ status: 'normal', direction: 'none', label: '기록' })
+      };
+    }
+
+    function getRangeStrings(metricName, person) {
+      const m = getMeta(metricName);
+      return {
+        normalText: typeof m.normalText === 'function' ? m.normalText(person) : (m.normalText || '참고 기록'),
+        dangerText: typeof m.dangerText === 'function' ? m.dangerText(person) : (m.dangerText || '기준치 이탈 시 관찰')
+      };
+    }
+
+    function evaluateValue(metricName, rawVal, person) {
+      const meta = getMeta(metricName);
+      const str = String(rawVal ?? '').trim();
+      const num = Number(str);
+      const isNum = str !== '' && !Number.isNaN(num) && /^-?\d+(\.\d+)?$/.test(str);
+      return meta.evalFn(isNum ? num : str, person);
+    }
+
+    function getYearValueForMetric(yearMap) {
+      const years = Object.keys(yearMap).map(Number).sort((a, b) => b - a);
+      if (years.length === 0) return null;
+      if (state.selectedYear === 'ALL' || state.selectedYear === 'LATEST') {
+        return { year: years[0], value: yearMap[years[0]] };
+      }
+      const target = Number(state.selectedYear);
+      if (yearMap[target] === undefined) return null;
+      return { year: target, value: yearMap[target] };
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderYearSelect();
+      renderMetricSelect();
+      renderSummaryAndList();
+      document.getElementById('manageTargetLabel').textContent = state.data[state.person].name;
+      document.getElementById('personMetaSub').textContent = state.data[state.person].meta || '동군산병원 · 2018~2026 통합';
+    }
+
+    function renderTabs() {
+      const h = document.getElementById('tabHusband');
+      const w = document.getElementById('tabWife');
+      const active = 'py-2 px-2.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-xs';
+      const idle = 'py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900';
+      h.className = state.person === 'husband' ? active : idle;
+      w.className = state.person === 'wife' ? active : idle;
+    }
+
+    function renderYearSelect() {
+      const years = getAvailableYears();
+      const select = document.getElementById('yearSelect');
+      const opts = [
+        `<option value="LATEST" ${state.selectedYear === 'LATEST' ? 'selected' : ''}>최신</option>`,
+        ...years.map(y => `<option value="${y}" ${String(state.selectedYear) === String(y) ? 'selected' : ''}>${y}년</option>`),
+        `<option value="ALL" ${state.selectedYear === 'ALL' ? 'selected' : ''}>전체</option>`
+      ];
+      select.innerHTML = opts.join('');
+    }
+
+    function renderMetricSelect() {
+      const records = getCurrentRecords();
+      const names = Array.from(new Set([...Object.keys(METRIC_META), ...Object.keys(records)]));
+      const select = document.getElementById('inputMetricSelect');
+      const prev = select.value;
+      select.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')
+        + '<option value="__CUSTOM__">+ 직접 입력 (새 항목)</option>';
+      if (prev && (names.includes(prev) || prev === '__CUSTOM__')) select.value = prev;
+      handleMetricSelectChange();
+    }
+
+    function renderSummaryAndList() {
+      const records = getCurrentRecords();
+      const rows = [];
+      Object.entries(records).forEach(([name, yearMap]) => {
+        if (state.category !== 'ALL' && getMeta(name).category !== state.category) return;
+        const picked = getYearValueForMetric(yearMap);
+        if (!picked) return;
+        const ev = evaluateValue(name, picked.value, state.person);
+        rows.push({ name, year: picked.year, value: picked.value, ev });
+      });
+
+      let normalCnt = 0, warnCnt = 0, dangerCnt = 0;
+      rows.forEach(r => {
+        if (r.ev.status === 'danger') dangerCnt++;
+        else if (r.ev.status === 'warn') warnCnt++;
+        else normalCnt++;
+      });
+
+      document.getElementById('statTotal').textContent = rows.length;
+      document.getElementById('statNormal').textContent = normalCnt;
+      document.getElementById('statWarn').textContent = warnCnt;
+      document.getElementById('statDanger').textContent = dangerCnt;
+
+      const listEl = document.getElementById('metricsList');
+      if (rows.length === 0) {
+        listEl.innerHTML = '<div class="p-6 text-center text-xs text-slate-500">선택된 조건에 해당하는 검진 기록이 없습니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = rows.map(r => {
+        const meta = getMeta(r.name);
+        const valColor = r.ev.direction === 'low' ? 'text-[#1d4ed8]' : r.ev.direction === 'high' ? 'text-[#dc2626]' : 'text-slate-900';
+        const badgeCls = r.ev.status === 'danger'
+          ? 'bg-red-50 text-red-700 border-red-200'
+          : r.ev.status === 'warn'
+          ? 'bg-amber-50 text-amber-700 border-amber-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const unit = meta.unit ? ` <span class="text-[10px] font-normal text-slate-400">${escapeHtml(meta.unit)}</span>` : '';
+        const arrow = r.ev.direction === 'low' ? ' ↓' : r.ev.direction === 'high' ? ' ↑' : '';
+        const yearTag = state.selectedYear === 'ALL' ? `<span class="text-[10px] text-slate-400 ml-1">${r.year}</span>` : '';
+
+        return `
+          <button type="button" onclick="openDetailModal('${escapeJs(r.name)}')"
+            class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 active:bg-slate-100 transition">
+            <div class="min-w-0 flex-1">
+              <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(r.name)}</span>${yearTag}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 max-w-[56%]">
+              <span class="text-xs font-extrabold ${valColor} truncate">${escapeHtml(String(r.value))}${arrow}${unit}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${badgeCls}">${escapeHtml(r.ev.label)}</span>
+              <span class="text-slate-300 text-xs">›</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function switchPerson(person) {
+      state.person = person;
+      renderAll();
+    }
+
+    function setCategory(cat) {
+      state.category = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === cat;
+        btn.className = active
+          ? 'cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white'
+          : 'cat-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-slate-600 border border-slate-200';
+      });
+      renderSummaryAndList();
+    }
+
+    document.getElementById('yearSelect').addEventListener('change', (e) => {
+      state.selectedYear = e.target.value;
+      renderSummaryAndList();
+    });
+
+    function handleMetricSelectChange() {
+      const wrap = document.getElementById('customMetricWrap');
+      if (document.getElementById('inputMetricSelect').value === '__CUSTOM__') {
+        wrap.classList.remove('hidden');
+        wrap.classList.add('grid');
+      } else {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('grid');
+      }
+    }
+
+    function handleAddRecord(e) {
+      e.preventDefault();
+      const year = Number(document.getElementById('inputYear').value);
+      const sel = document.getElementById('inputMetricSelect').value;
+      const rawVal = document.getElementById('inputValue').value.trim();
+      if (!year || !rawVal) return;
+
+      let metricName = sel;
+      if (sel === '__CUSTOM__') {
+        metricName = document.getElementById('inputCustomMetric').value.trim();
+        if (!metricName) return showToast('새 항목명을 입력해주세요.');
+        state.data.customMeta = state.data.customMeta || {};
+        state.data.customMeta[metricName] = {
+          unit: document.getElementById('inputCustomUnit').value.trim(),
+          rangeText: document.getElementById('inputCustomRange').value.trim(),
+          dangerText: document.getElementById('inputCustomDanger').value.trim()
+        };
+      }
+
+      const val = (!Number.isNaN(Number(rawVal)) && /^-?\d+(\.\d+)?$/.test(rawVal)) ? Number(rawVal) : rawVal;
+      const records = getCurrentRecords();
+      if (!records[metricName]) records[metricName] = {};
+      records[metricName][year] = val;
+
+      saveData();
+      document.getElementById('inputValue').value = '';
+      renderAll();
+      showToast(`${year}년 ${metricName} 저장됨`);
+    }
+
+    function openDetailModal(metricName) {
+      const records = getCurrentRecords();
+      const yearMap = records[metricName] || {};
+      const meta = getMeta(metricName);
+      const years = Object.keys(yearMap).map(Number).sort((a, b) => a - b);
+      const latestYear = years[years.length - 1];
+      const latestEv = latestYear !== undefined ? evaluateValue(metricName, yearMap[latestYear], state.person) : { status: 'normal', label: '기록없음' };
+      const rng = getRangeStrings(metricName, state.person);
+
+      document.getElementById('modalTitle').textContent = metricName;
+      document.getElementById('modalSubtitle').textContent = meta.unit ? `단위: ${meta.unit} · 연도별 추이` : '연도별 추이';
+      document.getElementById('modalNormalRange').textContent = rng.normalText;
+      document.getElementById('modalDangerRange').textContent = rng.dangerText;
+
+      const badge = document.getElementById('modalRiskBadge');
+      badge.textContent = latestEv.label;
+      badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full border ' + (
+        latestEv.status === 'danger' ? 'bg-red-50 text-red-700 border-red-200'
+        : latestEv.status === 'warn' ? 'bg-amber-50 text-amber-700 border-amber-200'
+        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      );
+
+      const descYears = [...years].reverse();
+      document.getElementById('modalHistoryList').innerHTML = descYears.map(y => {
+        const v = yearMap[y];
+        const ev = evaluateValue(metricName, v, state.person);
+        const color = ev.direction === 'low' ? 'text-[#1d4ed8]' : ev.direction === 'high' ? 'text-[#dc2626]' : 'text-slate-900';
+        const bCls = ev.status === 'danger' ? 'bg-red-50 text-red-700' : ev.status === 'warn' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700';
+        return `
+          <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="text-xs font-bold text-slate-600">${y}년</span>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-extrabold ${color}">${escapeHtml(String(v))} ${escapeHtml(meta.unit)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${bCls}">${escapeHtml(ev.label)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const points = years
+        .map(y => ({ year: y, val: Number(yearMap[y]) }))
+        .filter(p => !Number.isNaN(p.val) && /^-?\d+(\.\d+)?$/.test(String(yearMap[p.year]).trim()));
+
+      const chartSection = document.getElementById('chartSection');
+      document.getElementById('chartUnitLabel').textContent = meta.unit ? `단위: ${meta.unit}` : '';
+      if (points.length >= 2) {
+        chartSection.classList.remove('hidden');
+        document.getElementById('svgChartContainer').innerHTML = buildSvgChart(points, metricName);
+      } else {
+        chartSection.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function buildSvgChart(points, metricName) {
+      const meta = getMeta(metricName);
+      const w = 440, h = 165, padL = 44, padR = 16, padT = 20, padB = 28;
+      const vals = points.map(p => p.val);
+      const refVals = [meta.refLow, meta.refHigh, meta.dangerHigh, meta.dangerLow].filter(v => typeof v === 'number' && !Number.isNaN(v) && v < 500);
+      const minV = Math.min(...vals, ...refVals);
+      const maxV = Math.max(...vals, ...refVals);
+      const span = (maxV - minV) || 1;
+
+      const xPos = (i) => padL + (i / Math.max(1, points.length - 1)) * (w - padL - padR);
+      const yPos = (v) => padT + (1 - (v - minV) / span) * (h - padT - padB);
+
+      let bandSvg = '';
+      if (typeof meta.refLow === 'number' && typeof meta.refHigh === 'number' && meta.refHigh < 500) {
+        const yTop = yPos(Math.min(maxV, meta.refHigh));
+        const yBot = yPos(Math.max(minV, meta.refLow));
+        bandSvg = `<rect x="${padL}" y="${Math.min(yTop, yBot)}" width="${w - padL - padR}" height="${Math.max(2, Math.abs(yBot - yTop))}" fill="#10b981" fill-opacity="0.14" />`;
+      }
+      let dangerSvg = '';
+      if (typeof meta.dangerHigh === 'number' && meta.dangerHigh >= minV && meta.dangerHigh <= maxV) {
+        const yD = yPos(meta.dangerHigh);
+        dangerSvg += `<line x1="${padL}" y1="${yD}" x2="${w - padR}" y2="${yD}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4 3" />`;
+      }
+      if (typeof meta.dangerLow === 'number' && meta.dangerLow >= minV && meta.dangerLow <= maxV) {
+        const yL = yPos(meta.dangerLow);
+        dangerSvg += `<line x1="${padL}" y1="${yL}" x2="${w - padR}" y2="${yL}" stroke="#1d4ed8" stroke-width="1.2" stroke-dasharray="4 3" />`;
+      }
+
+      const coords = points.map((p, i) => ({ x: xPos(i), y: yPos(p.val), ...p }));
+      const polyline = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+      const circles = coords.map(c => {
+        const ev = evaluateValue(metricName, c.val, state.person);
+        const fill = ev.direction === 'low' ? '#1d4ed8' : ev.direction === 'high' ? '#dc2626' : '#0f172a';
+        return `
+          <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${fill}" stroke="#fff" stroke-width="2" />
+          <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${fill}">${c.val}</text>
+          <text x="${c.x.toFixed(1)}" y="${h - 7}" text-anchor="middle" font-size="10" fill="#64748b">${c.year}</text>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto overflow-visible">
+          ${bandSvg}
+          ${dangerSvg}
+          <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3 3" />
+          <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#cbd5e1" />
+          <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="#64748b">${maxV}</text>
+          <text x="${padL - 6}" y="${h - padB}" text-anchor="end" font-size="10" fill="#64748b">${minV}</text>
+          <polyline fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${polyline}" />
+          ${circles}
+        </svg>
+      `;
+    }
+
+    function focusAddForm() {
+      document.getElementById('addRecordForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('inputValue').focus();
+    }
+
+    function closeDetailModal() {
+      const m = document.getElementById('detailModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function closeDetailModalOnBackdrop(e) {
+      if (e.target.id === 'detailModal') closeDetailModal();
+    }
+
+    let pendingAction = null;
+
+    function openDeleteModal(mode) {
+      const records = getCurrentRecords();
+      const select = document.getElementById('actionTargetSelect');
+      document.getElementById('actionSelectWrap').classList.remove('hidden');
+
+      if (mode === 'year') {
+        const years = getAvailableYears();
+        if (!years.length) return showToast('삭제할 연도가 없습니다.');
+        document.getElementById('actionModalTitle').textContent = '연도별 기록 삭제';
+        document.getElementById('actionModalDesc').textContent = `${state.data[state.person].name}의 선택한 연도 기록을 지웁니다.`;
+        select.innerHTML = years.map(y => `<option value="${y}">${y}년</option>`).join('');
+        pendingAction = () => {
+          const targetY = Number(select.value);
+          Object.keys(records).forEach(name => {
+            delete records[name][targetY];
+            if (!Object.keys(records[name]).length) delete records[name];
+          });
+          saveData();
+          renderAll();
+          showToast(`${targetY}년 기록 삭제됨`);
+        };
+      } else {
+        const names = Object.keys(records).sort();
+        if (!names.length) return showToast('삭제할 항목이 없습니다.');
+        document.getElementById('actionModalTitle').textContent = '항목 전체 삭제';
+        document.getElementById('actionModalDesc').textContent = `${state.data[state.person].name}의 선택한 항목을 지웁니다.`;
+        select.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+        pendingAction = () => {
+          const targetN = select.value;
+          delete records[targetN];
+          saveData();
+          renderAll();
+          showToast(`'${targetN}' 삭제됨`);
+        };
+      }
+
+      document.getElementById('actionConfirmBtn').onclick = () => { if (pendingAction) pendingAction(); closeActionModal(); };
+      const m = document.getElementById('actionModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function openResetConfirm() {
+      document.getElementById('actionModalTitle').textContent = '초기값 복구';
+      document.getElementById('actionModalDesc').textContent = '2018~2026 통합 기본 데이터로 되돌립니다.';
+      document.getElementById('actionSelectWrap').classList.add('hidden');
+      pendingAction = () => {
+        state.data = structuredClone(INITIAL_DATA);
+        state.selectedYear = 'LATEST';
+        saveData();
+        renderAll();
+        showToast('초기값으로 복구됨');
+      };
+      document.getElementById('actionConfirmBtn').onclick = () => { if (pendingAction) pendingAction(); closeActionModal(); };
+      const m = document.getElementById('actionModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeActionModal() {
+      const m = document.getElementById('actionModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      pendingAction = null;
+    }
+
+    function closeActionModalOnBackdrop(e) {
+      if (e.target.id === 'actionModal') closeActionModal();
+    }
+
+    function exportJsonBackup() {
+      try {
+        const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `부부_건강검진_백업_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('JSON 백업 다운로드됨');
+      } catch (e) {
+        showToast('백업 실패');
+      }
+    }
+
+    function triggerJsonRestore() {
+      document.getElementById('jsonRestoreInput').click();
+    }
+
+    function handleJsonRestore(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !parsed.husband || !parsed.wife) return showToast('올바른 백업 파일이 아닙니다.');
+          state.data = parsed;
+          saveData();
+          renderAll();
+          showToast('JSON 복원 완료');
+        } catch (err) {
+          showToast('JSON 파일을 읽을 수 없습니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
