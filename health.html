@@ -65,11 +65,11 @@
       <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl" role="tablist">
         <button id="tabHusband" role="tab" aria-selected="true" onclick="switchPerson('husband')"
           class="py-2 px-2.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-xs">
-          남편 (김기오 · 70)
+          남편 (김기오 · <span id="husbandAgeLabel">72</span>)
         </button>
         <button id="tabWife" role="tab" aria-selected="false" onclick="switchPerson('wife')"
           class="py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:text-slate-900">
-          부인 (김윤희 · 62)
+          부인 (김윤희 · <span id="wifeAgeLabel">63</span>)
         </button>
       </div>
     </div>
@@ -188,7 +188,7 @@
     <div class="max-w-xl mx-auto px-3 py-2 grid grid-cols-3 gap-2">
       <button type="button" onclick="focusAddForm()" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">추가</button>
       <button type="button" onclick="openDeleteModal('metric')" class="py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">지우기</button>
-      <button type="button" onclick="triggerJsonRestore()" class="py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">백업/복원</button>
+      <button type="button" onclick="openBackupRestoreModal()" class="py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">백업/복원</button>
     </div>
   </nav>
 
@@ -255,6 +255,23 @@
         <button type="button" onclick="closeActionModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
         <button id="actionConfirmBtn" type="button" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">확인</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- 백업 / 복원 선택 모달 -->
+  <div id="backupRestoreModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4" onclick="closeBackupRestoreModalOnBackdrop(event)">
+    <div class="modal-animate w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 space-y-3">
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">백업 / 복원</h3>
+        <p class="text-xs text-slate-500 mt-1">현재 기기에 저장된 건강검진 기록을 JSON으로 백업하거나 복원합니다.</p>
+      </div>
+      <div class="space-y-2">
+        <button type="button" onclick="exportJsonBackup(); closeBackupRestoreModal();" class="w-full py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold">JSON 백업 (파일 다운로드)</button>
+        <button type="button" onclick="copyJsonBackup();" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold">JSON 복사하기</button>
+        <button type="button" onclick="closeBackupRestoreModal(); triggerJsonRestore();" class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">JSON 복원 (파일 선택)</button>
+      </div>
+      <button type="button" onclick="closeBackupRestoreModal()" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">닫기</button>
     </div>
   </div>
 
@@ -340,7 +357,8 @@
     const INITIAL_DATA = {
       husband: {
         name: '남편 (김기오)',
-        meta: '남/70 · 등록번호 70244416 · 동군산병원',
+        birthDate: '1954-09-04',
+        meta: '남 · 등록번호 70244416 · 동군산병원',
         records: {
           '혈압-수축기': { 2018: 100, 2020: 115, 2022: 125, 2024: 142, 2026: 141 },
           '혈압-이완기': { 2018: 58, 2020: 60, 2022: 62, 2024: 64, 2026: 73 },
@@ -402,7 +420,8 @@
       },
       wife: {
         name: '부인 (김윤희)',
-        meta: '여/62 · 등록번호 70159971 · 검진일 2026-03-31',
+        birthDate: '1964-02-13',
+        meta: '여 · 등록번호 70159971 · 검진일 2026-03-31',
         records: {
           '혈압-수축기': { 2018: 100, 2020: 117, 2022: 126, 2024: 120, 2026: 108 },
           '혈압-이완기': { 2018: 63, 2020: 76, 2022: 70, 2024: 72, 2026: 75 },
@@ -478,7 +497,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(INITIAL_DATA);
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.husband && parsed.wife) return parsed;
+        if (parsed && parsed.husband && parsed.wife) {
+          if (!parsed.husband.birthDate) parsed.husband.birthDate = INITIAL_DATA.husband.birthDate;
+          if (!parsed.wife.birthDate || parsed.wife.birthDate === '1964-02-01') parsed.wife.birthDate = INITIAL_DATA.wife.birthDate;
+          return parsed;
+        }
       } catch (e) {
         console.warn('localStorage 복구 실패:', e);
       }
@@ -558,13 +581,32 @@
       return { year: target, value: yearMap[target] };
     }
 
+    function calcAge(birthDateStr) {
+      if (!birthDateStr) return null;
+      const parts = String(birthDateStr).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+      const [y, m, d] = parts;
+      const now = new Date();
+      let age = now.getFullYear() - y;
+      const md = (now.getMonth() + 1) * 100 + now.getDate();
+      if (md < m * 100 + d) age -= 1;
+      return age;
+    }
+
     function renderAll() {
+      const hAge = calcAge(state.data.husband && state.data.husband.birthDate);
+      const wAge = calcAge(state.data.wife && state.data.wife.birthDate);
+      if (hAge !== null) document.getElementById('husbandAgeLabel').textContent = `${hAge}세`;
+      if (wAge !== null) document.getElementById('wifeAgeLabel').textContent = `${wAge}세`;
+
       renderTabs();
       renderYearSelect();
       renderMetricSelect();
       renderSummaryAndList();
       document.getElementById('manageTargetLabel').textContent = state.data[state.person].name;
-      document.getElementById('personMetaSub').textContent = state.data[state.person].meta || '동군산병원 · 2018~2026 통합';
+      const curAge = calcAge(state.data[state.person] && state.data[state.person].birthDate);
+      const baseMeta = state.data[state.person].meta || '동군산병원 · 2018~2026 통합';
+      document.getElementById('personMetaSub').textContent = curAge !== null ? `${baseMeta} · 만 ${curAge}세` : baseMeta;
     }
 
     function renderTabs() {
@@ -913,6 +955,50 @@
 
     function closeActionModalOnBackdrop(e) {
       if (e.target.id === 'actionModal') closeActionModal();
+    }
+
+    function openBackupRestoreModal() {
+      const m = document.getElementById('backupRestoreModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeBackupRestoreModal() {
+      const m = document.getElementById('backupRestoreModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function closeBackupRestoreModalOnBackdrop(e) {
+      if (e.target.id === 'backupRestoreModal') closeBackupRestoreModal();
+    }
+
+    function copyJsonBackup() {
+      const jsonStr = JSON.stringify(state.data, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(jsonStr)
+          .then(() => { showToast('JSON 백업이 클립보드에 복사됨'); closeBackupRestoreModal(); })
+          .catch(() => fallbackCopy(jsonStr));
+      } else {
+        fallbackCopy(jsonStr);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('JSON 백업이 클립보드에 복사됨');
+      } catch (e) {
+        showToast('복사에 실패했습니다.');
+      }
+      ta.remove();
+      closeBackupRestoreModal();
     }
 
     function exportJsonBackup() {
