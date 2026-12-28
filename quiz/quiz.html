@@ -316,7 +316,7 @@ const PAGE_SIZE = 10;
 const REVIEW_PAGE_THRESHOLD = 20;
 
 let questions = [];
-let feedbacks = {};
+let feedbacks = {}; // { "7-1": { feedback: "...", choiceKanji: { "1": "..." } } }
 let historyData = loadHistory();
 let sessionAnswers = {};
 let sessionLastAnsweredGlobalIndex = null;
@@ -360,45 +360,24 @@ function cacheFeedbacks() {
 }
 
 function normalizeQuestions(raw) {
-  let list = [];
-  if (Array.isArray(raw)) {
-    list = raw;
-  } else if (raw && typeof raw === "object") {
-    list = Object.values(raw).flat().filter(Boolean);
-  }
-  return list
-    .map(item => {
-      const noVal = item.no ?? item.number;
-      const ansVal = item.ans ?? item.answer ?? 1;
-      const choicesVal = Array.isArray(item.choices) ? item.choices : ["1", "2", "3", "4"];
-      const qVal = item.q ?? `${String(item.set || "").toUpperCase()} ${noVal}번 문제`;
-      if (item.set == null || noVal == null) return null;
-      const m = String(item.set).match(/(\d+)/);
-      return {
-        set: m ? `k${m[1]}` : String(item.set).toLowerCase(),
-        no: Number(noVal),
-        q: String(qVal),
-        target: String(item.target || ""),
-        choices: choicesVal.slice(0, 4).map(c => String(c)),
-        ans: Number(ansVal),
-        feedback: String(item.feedback ?? item.explanation ?? "")
-      };
-    })
-    .filter(Boolean)
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(item => item && item.set != null && item.no != null && item.q && Array.isArray(item.choices))
+    .map(item => ({
+      set: (() => { const m = String(item.set).match(/(\d+)/); return m ? `k${m[1]}` : String(item.set).toLowerCase(); })(),
+      no: Number(item.no),
+      q: String(item.q),
+      target: String(item.target || ""),
+      choices: item.choices.slice(0, 4).map(c => String(c)),
+      ans: Number(item.ans || 1),
+      feedback: String(item.feedback || "")
+    }))
     .sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
 }
 
 function normalizeFeedbacks(raw) {
   const out = {};
   if (!raw || typeof raw !== "object") return out;
-  const toKanjiMap = (ck) => {
-    if (Array.isArray(ck)) {
-      const map = {};
-      ck.slice(0, 4).forEach((v, idx) => { map[String(idx + 1)] = String(v); });
-      return map;
-    }
-    return (ck && typeof ck === "object") ? ck : {};
-  };
   if (Array.isArray(raw)) {
     raw.forEach(item => {
       if (!item) return;
@@ -407,21 +386,19 @@ function normalizeFeedbacks(raw) {
       const m = String(rawKey).match(/^k?0*(\d+)[_-](\d+)$/i);
       const key = m ? `k${m[1]}_${m[2]}` : String(rawKey);
       out[key] = {
-        feedback: String(item.feedback ?? item.explanation ?? ""),
-        choiceKanji: toKanjiMap(item.choiceKanji)
+        feedback: String(item.feedback || ""),
+        choiceKanji: (item.choiceKanji && typeof item.choiceKanji === "object") ? item.choiceKanji : {}
       };
     });
     return out;
   }
   Object.entries(raw).forEach(([key, val]) => {
-    const m = String(key).match(/^k?0*(\d+)[_-](\d+)$/i);
-    const normKey = m ? `k${m[1]}_${m[2]}` : String(key);
     if (typeof val === "string") {
-      out[normKey] = { feedback: val, choiceKanji: {} };
+      out[key] = { feedback: val, choiceKanji: {} };
     } else if (val && typeof val === "object") {
-      out[normKey] = {
-        feedback: String(val.feedback ?? val.explanation ?? ""),
-        choiceKanji: toKanjiMap(val.choiceKanji)
+      out[key] = {
+        feedback: String(val.feedback || ""),
+        choiceKanji: (val.choiceKanji && typeof val.choiceKanji === "object") ? val.choiceKanji : {}
       };
     }
   });
@@ -579,7 +556,7 @@ function render() {
   applyUnderlineState();
   const sets = [...new Set(questions.map(q => q.set))];
   document.getElementById("mainTitle").textContent =
-    sets.length > 0 ? `일본어 기출어휘 확인문제 (${sets[0]} ~ ${sets[sets.length - 1]})` : "일본어 기출어휘 확인문제";
+    sets.length > 0 ? `일본어 기출어휘 확인문제 (k1_1 : k${sets.length})` : "일본어 기출어휘 확인문제";
 
   const { total, start, items } = getPageSlice();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -674,7 +651,7 @@ function buildResultHtml() {
       const kanji = kanjiMap[num];
       const kanjiPart = kanji ? `（${escapeHtml(kanji)}）` : "";
       return `<span>${label}${escapeHtml(kana)}${kanjiPart}</span>`;
-    }).join("  ");
+    }).join("　　");
 
     return `<div class="result-item">
       <div><strong>${q.set}회 ${q.no}.</strong> (전체 ${gIdx + 1}.) · <span class="${isOk ? "ok" : "ng"}">${isOk ? "정답 (O)" : "오답 (X)"}</span> · 내 답: ${chosen ? chosen + "." : "미선택"} / 정답: ${q.ans}.</div>
