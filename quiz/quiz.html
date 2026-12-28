@@ -246,7 +246,7 @@
 
     <div id="panelForm">
       <div class="grid-2">
-        <div class="field"><label>회차 (set)</label><input type="text" id="inSet" value="K_10" placeholder="예: K_10" /></div>
+        <div class="field"><label>회차 (set)</label><input type="text" id="inSet" value="k10" placeholder="예: k10" /></div>
         <div class="field"><label>번호 (no)</label><input type="number" id="inNo" value="1" min="1" /></div>
       </div>
       <div class="field">
@@ -326,7 +326,11 @@ let currentPage = 0;
 let resultWinRef = null;
 let isLoadingExternal = false;
 
-function qKey(q) { return `${q.set}-${q.no}`; }
+function qKey(q) {
+  const m = String(q.set || "").match(/(\d+)/);
+  const s = m ? `k${m[1]}` : String(q.set || "").toLowerCase();
+  return `${s}_${q.no}`;
+}-${q.no}`; }
 
 function escapeHtml(str) {
   return String(str || "")
@@ -360,7 +364,7 @@ function normalizeQuestions(raw) {
   return raw
     .filter(item => item && item.set != null && item.no != null && item.q && Array.isArray(item.choices))
     .map(item => ({
-      set: String(item.set).startsWith("K_") ? String(item.set) : `K_${item.set}`,
+      set: (() => { const m = String(item.set).match(/(\d+)/); return m ? `k${m[1]}` : String(item.set).toLowerCase(); })(),
       no: Number(item.no),
       q: String(item.q),
       target: String(item.target || ""),
@@ -377,8 +381,10 @@ function normalizeFeedbacks(raw) {
   if (Array.isArray(raw)) {
     raw.forEach(item => {
       if (!item) return;
-      const key = item.key || ((item.set != null && item.no != null) ? `${item.set}-${item.no}` : null);
-      if (!key) return;
+      const rawKey = item.key || ((item.set != null && item.no != null) ? `${item.set}_${item.no}` : null);
+      if (!rawKey) return;
+      const m = String(rawKey).match(/^k?0*(\d+)[_-](\d+)$/i);
+      const key = m ? `k${m[1]}_${m[2]}` : String(rawKey);
       out[key] = {
         feedback: String(item.feedback || ""),
         choiceKanji: (item.choiceKanji && typeof item.choiceKanji === "object") ? item.choiceKanji : {}
@@ -550,7 +556,7 @@ function render() {
   applyUnderlineState();
   const sets = [...new Set(questions.map(q => q.set))];
   document.getElementById("mainTitle").textContent =
-    sets.length > 0 ? `일본어 기출어휘 확인문제 (${sets.join("·")})` : "일본어 기출어휘 확인문제";
+    sets.length > 0 ? `일본어 기출어휘 확인문제 (k1_1 : k${sets.length})` : "일본어 기출어휘 확인문제";
 
   const { total, start, items } = getPageSlice();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -708,7 +714,8 @@ function switchTab(tab) {
 
 function addSingleQuestion() {
   const rawSet = String(document.getElementById("inSet").value || "").trim();
-  const set = rawSet ? (rawSet.startsWith("K_") ? rawSet : `K_${rawSet}`) : "";
+  const mSet = rawSet.match(/(\d+)/);
+  const set = mSet ? `k${mSet[1]}` : rawSet.toLowerCase();
   const no = Number(document.getElementById("inNo").value);
   const q = document.getElementById("inQ").value.trim();
   const target = document.getElementById("inTarget").value.trim();
@@ -720,7 +727,7 @@ function addSingleQuestion() {
     alert("회차, 번호, 지문, 1~4번 선택지를 모두 입력하세요.");
     return;
   }
-  const key = `${set}-${no}`;
+  const key = `${set}_${no}`;
   const map = new Map(questions.map(item => [qKey(item), item]));
   map.set(key, { set, no, q, target, choices, ans, feedback });
   questions = Array.from(map.values()).sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
