@@ -220,7 +220,7 @@
 
 <nav class="pager" id="pager"></nav>
 
-<!-- 결과 모달 (팝업 차단 폴백) -->
+<!-- 결과 모달 -->
 <div class="modal-backdrop" id="resultModal">
   <div class="modal-box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -699,24 +699,19 @@ function openResults() {
   const summaryText = answeredCount === 0
     ? `점수: 0점 (미응답 · 0 / ${total})`
     : `점수: ${score}점 (${correct} / ${total} · 응답 ${answeredCount}문항)`;
-  const win = window.open("", "jp_quiz_result_popup", "width=640,height=780");
-  const docHtml = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>결과보기</title><style>body{font-family:sans-serif;padding:16px;line-height:1.55}u{text-decoration-thickness:2px;text-underline-offset:3px;background:#fef9c3}.ans-num-hl{background:#fde047;color:#0f172a;font-weight:900;padding:1px 5px;border-radius:4px;border:1px solid #ca8a04}.choice-exp-row{margin-top:6px;font-size:0.95rem;line-height:1.7;display:flex;flex-wrap:wrap;gap:6px 14px}.ok{color:#15803d;font-weight:700}.ng{color:#d92d20;font-weight:700}.result-item{border-bottom:1px solid #ddd;padding:10px 0}button{padding:10px 16px;font-size:1rem}</style></head>
-    <body><h2>${summaryText}</h2>${rows}<br><button onclick="window.close()">닫기</button></body></html>`;
-  if (win && win.document) {
-    resultWinRef = win;
-    win.document.write(docHtml);
-    win.document.close();
-  } else {
-    document.getElementById("resultTitle").textContent = summaryText;
-    document.getElementById("resultBody").innerHTML = rows;
-    document.getElementById("resultModal").classList.add("open");
+
+  const titleEl = document.getElementById("resultTitle");
+  const bodyEl = document.getElementById("resultBody");
+  const modal = document.getElementById("resultModal");
+
+  if (titleEl) titleEl.textContent = summaryText;
+  if (bodyEl) bodyEl.innerHTML = rows || "<p>표시할 결과가 없습니다.</p>";
+  if (modal) {
+    modal.classList.add("open");
+    modal.scrollTop = 0;
   }
 }
 
-document.addEventListener("visibilitychange", function() {
-  if (document.hidden) dismissResultsImmediately();
-});
 window.addEventListener("pagehide", dismissResultsImmediately);
 window.addEventListener("beforeunload", dismissResultsImmediately);
 
