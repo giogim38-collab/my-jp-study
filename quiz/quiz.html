@@ -330,7 +330,7 @@ function qKey(q) {
   const m = String(q.set || "").match(/(\d+)/);
   const s = m ? `k${m[1]}` : String(q.set || "").toLowerCase();
   return `${s}_${q.no}`;
-}-${q.no}`; }
+}
 
 function escapeHtml(str) {
   return String(str || "")
@@ -815,7 +815,7 @@ function resetAnswers() {
   render();
 }
 
-reloadExternalData(false);
+reloadExternalData(false).catch(() => { render(); });
 </script>
 </body>
 </html>
