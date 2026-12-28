@@ -246,7 +246,7 @@
 
     <div id="panelForm">
       <div class="grid-2">
-        <div class="field"><label>회차 (set)</label><input type="number" id="inSet" value="10" min="1" /></div>
+        <div class="field"><label>회차 (set)</label><input type="text" id="inSet" value="K_10" placeholder="예: K_10" /></div>
         <div class="field"><label>번호 (no)</label><input type="number" id="inNo" value="1" min="1" /></div>
       </div>
       <div class="field">
@@ -360,7 +360,7 @@ function normalizeQuestions(raw) {
   return raw
     .filter(item => item && item.set != null && item.no != null && item.q && Array.isArray(item.choices))
     .map(item => ({
-      set: Number(item.set),
+      set: String(item.set).startsWith("K_") ? String(item.set) : `K_${item.set}`,
       no: Number(item.no),
       q: String(item.q),
       target: String(item.target || ""),
@@ -368,7 +368,7 @@ function normalizeQuestions(raw) {
       ans: Number(item.ans || 1),
       feedback: String(item.feedback || "")
     }))
-    .sort((a, b) => (a.set - b.set) || (a.no - b.no));
+    .sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
 }
 
 function normalizeFeedbacks(raw) {
@@ -550,7 +550,7 @@ function render() {
   applyUnderlineState();
   const sets = [...new Set(questions.map(q => q.set))];
   document.getElementById("mainTitle").textContent =
-    sets.length > 0 ? `일본어 기출어휘 문제풀이 (${sets.join("·")}회)` : "일본어 기출어휘 문제풀이";
+    sets.length > 0 ? `일본어 기출어휘 확인문제 (${sets.join("·")})` : "일본어 기출어휘 확인문제";
 
   const { total, start, items } = getPageSlice();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -707,7 +707,8 @@ function switchTab(tab) {
 }
 
 function addSingleQuestion() {
-  const set = Number(document.getElementById("inSet").value);
+  const rawSet = String(document.getElementById("inSet").value || "").trim();
+  const set = rawSet ? (rawSet.startsWith("K_") ? rawSet : `K_${rawSet}`) : "";
   const no = Number(document.getElementById("inNo").value);
   const q = document.getElementById("inQ").value.trim();
   const target = document.getElementById("inTarget").value.trim();
@@ -722,7 +723,7 @@ function addSingleQuestion() {
   const key = `${set}-${no}`;
   const map = new Map(questions.map(item => [qKey(item), item]));
   map.set(key, { set, no, q, target, choices, ans, feedback });
-  questions = Array.from(map.values()).sort((a, b) => (a.set - b.set) || (a.no - b.no));
+  questions = Array.from(map.values()).sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
   cacheQuestions();
 
   feedbacks[key] = Object.assign({ choiceKanji: {} }, feedbacks[key] || {}, { feedback });
