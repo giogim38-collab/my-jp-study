@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>일본어 기출어휘 문제풀이</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #18181b;
+    --muted: #52525b;
+    --border: #d4d4d8;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --danger: #d92d20;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Yu Gothic UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 64px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+  .toolbar { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  button {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.danger-outline { color: var(--danger); border-color: #fca5a5; }
+  main { max-width: 980px; margin: 8px auto; padding: 0 10px; }
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .q-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    margin-bottom: 6px;
+  }
+  .q-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .q-text { font-size: 0.96rem; font-weight: 600; margin-bottom: 5px; line-height: 1.4; }
+  .q-text u, .q-text .ul {
+    text-decoration: underline;
+    text-decoration-thickness: 2.5px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--accent);
+    color: #0f172a;
+    font-weight: 700;
+    padding: 0 2px;
+    background: #fef9c3;
+    border-radius: 3px;
+  }
+  body.no-underline .q-text u,
+  body.no-underline .q-text .ul {
+    text-decoration: none;
+    background: transparent;
+    font-weight: 600;
+  }
+  .choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+  @media (max-width: 680px) { .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .choice-link {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--text);
+    background: #fafafa;
+    font-size: 0.88rem;
+    line-height: 1.25;
+  }
+  .choice-link.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 700;
+  }
+  .actions { display: flex; gap: 8px; justify-content: space-between; margin-top: 8px; }
+  .pager {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+  }
+  .page-num {
+    min-width: 30px; height: 28px; padding: 0 6px;
+    border-radius: 6px; border: 1px solid var(--border);
+    background: #fff; font-size: 0.84rem; font-weight: 600;
+  }
+  .page-num.answered-last { color: var(--danger); border-color: #fca5a5; font-weight: 800; }
+  .page-num.active { background: var(--text); color: #fff; border-color: var(--text); }
+  .page-num.active.answered-last { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0,0,0,0.55);
+    padding: 14px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open { display: block; }
+  .modal-box {
+    max-width: 720px;
+    margin: 16px auto;
+    background: #fff;
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .result-item { border-bottom: 1px solid #e4e4e7; padding: 10px 0; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .ng { color: var(--danger); font-weight: 700; }
+  .ans-num-hl {
+    background: #fde047;
+    color: #0f172a;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid #ca8a04;
+  }
+  .choice-exp-row {
+    margin-top: 6px;
+    font-size: 0.92rem;
+    line-height: 1.65;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+  .hint { font-size: 0.84rem; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .tab-row { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="mainTitle">일본어 기출어휘 문제풀이</h1>
+  <div class="toolbar">
+    <button type="button" id="ulToggleBtn" onclick="toggleUnderline()">밑줄 끄기</button>
+    <button type="button" id="wrongBtn" onclick="toggleWrongOnly()">틀린문제 다시풀기</button>
+    <button type="button" onclick="openManageModal()">문제/피드백 관리</button>
+    <button type="button" class="danger-outline" onclick="resetAnswers()">답안 초기화</button>
+  </div>
+</header>
+
+<main>
+  <div class="meta-bar">
+    <span id="statusText">데이터 불러오는 중...</span>
+    <span id="lastPickedText"></span>
+  </div>
+  <div id="questionList"></div>
+  <div class="actions">
+    <button type="button" onclick="prevPage()">이전 10문제</button>
+    <button type="button" class="primary" onclick="openResults()">결과보기</button>
+    <button type="button" class="primary" onclick="nextPage()">다음 10문제</button>
+  </div>
+</main>
+
+<nav class="pager" id="pager"></nav>
+
+<!-- 결과 모달 (팝업 차단 폴백) -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 id="resultTitle" style="margin:0;font-size:1.15rem;">결과보기</h2>
+      <button type="button" class="primary" onclick="closeModal('resultModal')">닫기</button>
+    </div>
+    <div id="resultBody"></div>
+  </div>
+</div>
+
+<!-- 문제/피드백 관리 모달 -->
+<div class="modal-backdrop" id="manageModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;font-size:1.15rem;">문제(questions.json) / 피드백(feedbacks.json) 관리</h2>
+      <button type="button" onclick="closeModal('manageModal')">닫기</button>
+    </div>
+
+    <div class="tab-row">
+      <button type="button" class="tab-btn active" id="tabForm" onclick="switchTab('form')">1문항 추가</button>
+      <button type="button" class="tab-btn" id="tabFiles" onclick="switchTab('files')">JSON 파일 입출력</button>
+    </div>
+
+    <div id="panelForm">
+      <div class="grid-2">
+        <div class="field"><label>회차 (set)</label><input type="number" id="inSet" value="10" min="1" /></div>
+        <div class="field"><label>번호 (no)</label><input type="number" id="inNo" value="1" min="1" /></div>
+      </div>
+      <div class="field">
+        <label>문제 지문 (q)</label>
+        <textarea id="inQ" rows="2" placeholder="예: 彼の発言は__説得力__がある。"></textarea>
+      </div>
+      <div class="field">
+        <label>밑줄 대상 단어 (target, 선택)</label>
+        <input type="text" id="inTarget" placeholder="예: 説得力" />
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>1번 선택지</label><input type="text" id="inC1" /></div>
+        <div class="field"><label>2번 선택지</label><input type="text" id="inC2" /></div>
+        <div class="field"><label>3번 선택지</label><input type="text" id="inC3" /></div>
+        <div class="field"><label>4번 선택지</label><input type="text" id="inC4" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>정답 번호 (1~4)</label>
+          <select id="inAns">
+            <option value="1">1번</option>
+            <option value="2">2번</option>
+            <option value="3">3번</option>
+            <option value="4">4번</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>피드백 해설</label>
+          <input type="text" id="inFb" placeholder="예: 説得力(せっとくりょく): 설득력." />
+        </div>
+      </div>
+      <button type="button" class="primary" onclick="addSingleQuestion()">문항·피드백 반영</button>
+      <div class="hint">추가 후 <strong>JSON 파일 입출력</strong> 탭에서 <code>questions.json</code>과 <code>feedbacks.json</code>을 내려받아 저장소에 반영하세요.</div>
+    </div>
+
+    <div id="panelFiles" style="display:none;">
+      <h3 style="margin:0 0 8px;font-size:1rem;">문제지 (questions.json)</h3>
+      <div class="field">
+        <label>questions.json 불러오기</label>
+        <input type="file" accept=".json" onchange="importQuestionsFile(event)" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button type="button" class="primary" onclick="exportQuestionsJson()">questions.json 다운로드</button>
+        <button type="button" onclick="reloadExternalData(true)">서버 파일 다시 읽기</button>
+      </div>
+
+      <hr style="margin:14px 0;border:0;border-top:1px solid var(--border);" />
+
+      <h3 style="margin:0 0 8px;font-size:1rem;">피드백 (feedbacks.json)</h3>
+      <div class="field">
+        <label>feedbacks.json 불러오기</label>
+        <input type="file" accept=".json" onchange="importFeedbacksFile(event)" />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="primary" onclick="exportFeedbacksJson()">feedbacks.json 다운로드</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_Q_CACHE = "jp_quiz_questions_cache_v1";
+const STORAGE_FB_CACHE = "jp_quiz_feedbacks_cache_v1";
+const STORAGE_HISTORY = "jp_quiz_history_v1";
+const STORAGE_UL = "jp_quiz_underline_v1";
+const PAGE_SIZE = 10;
+const REVIEW_PAGE_THRESHOLD = 20;
+
+let questions = [];
+let feedbacks = {}; // { "7-1": { feedback: "...", choiceKanji: { "1": "..." } } }
+let historyData = loadHistory();
+let sessionAnswers = {};
+let sessionLastAnsweredGlobalIndex = null;
+let wrongOnlyMode = false;
+let underlineEnabled = JSON.parse(localStorage.getItem(STORAGE_UL) ?? "true");
+let currentPage = 0;
+let resultWinRef = null;
+let isLoadingExternal = false;
+
+function qKey(q) { return `${q.set}-${q.no}`; }
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_HISTORY) || "{}");
+    return (raw && typeof raw === "object") ? raw : {};
+  } catch (_) { return {}; }
+}
+
+function saveHistory() {
+  try { localStorage.setItem(STORAGE_HISTORY, JSON.stringify(historyData)); } catch (_) {}
+}
+
+function cacheQuestions() {
+  try { localStorage.setItem(STORAGE_Q_CACHE, JSON.stringify(questions)); } catch (_) {}
+}
+
+function cacheFeedbacks() {
+  try { localStorage.setItem(STORAGE_FB_CACHE, JSON.stringify(feedbacks)); } catch (_) {}
+}
+
+function normalizeQuestions(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(item => item && item.set != null && item.no != null && item.q && Array.isArray(item.choices))
+    .map(item => ({
+      set: Number(item.set),
+      no: Number(item.no),
+      q: String(item.q),
+      target: String(item.target || ""),
+      choices: item.choices.slice(0, 4).map(c => String(c)),
+      ans: Number(item.ans || 1),
+      feedback: String(item.feedback || "")
+    }))
+    .sort((a, b) => (a.set - b.set) || (a.no - b.no));
+}
+
+function normalizeFeedbacks(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  if (Array.isArray(raw)) {
+    raw.forEach(item => {
+      if (!item) return;
+      const key = item.key || ((item.set != null && item.no != null) ? `${item.set}-${item.no}` : null);
+      if (!key) return;
+      out[key] = {
+        feedback: String(item.feedback || ""),
+        choiceKanji: (item.choiceKanji && typeof item.choiceKanji === "object") ? item.choiceKanji : {}
+      };
+    });
+    return out;
+  }
+  Object.entries(raw).forEach(([key, val]) => {
+    if (typeof val === "string") {
+      out[key] = { feedback: val, choiceKanji: {} };
+    } else if (val && typeof val === "object") {
+      out[key] = {
+        feedback: String(val.feedback || ""),
+        choiceKanji: (val.choiceKanji && typeof val.choiceKanji === "object") ? val.choiceKanji : {}
+      };
+    }
+  });
+  return out;
+}
+
+async function fetchJsonSafe(url) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`${url} HTTP ${res.status}`);
+  return await res.json();
+}
+
+async function reloadExternalData(showAlert) {
+  if (isLoadingExternal) return;
+  isLoadingExternal = true;
+  let qLoaded = false;
+  let fbLoaded = false;
+
+  try {
+    const qRaw = await fetchJsonSafe("./questions.json");
+    questions = normalizeQuestions(qRaw);
+    cacheQuestions();
+    qLoaded = true;
+  } catch (_) {
+    try {
+      const cachedQ = JSON.parse(localStorage.getItem(STORAGE_Q_CACHE) || "[]");
+      questions = normalizeQuestions(cachedQ);
+    } catch (_) { questions = []; }
+  }
+
+  try {
+    const fbRaw = await fetchJsonSafe("./feedbacks.json");
+    feedbacks = normalizeFeedbacks(fbRaw);
+    cacheFeedbacks();
+    fbLoaded = true;
+  } catch (_) {
+    try {
+      const cachedFb = JSON.parse(localStorage.getItem(STORAGE_FB_CACHE) || "{}");
+      feedbacks = normalizeFeedbacks(cachedFb);
+    } catch (_) { feedbacks = {}; }
+  }
+
+  isLoadingExternal = false;
+  currentPage = 0;
+  render();
+
+  if (showAlert) {
+    alert(`불러오기 완료 · 문제 ${questions.length}문항 (questions.json ${qLoaded ? "OK" : "캐시/없음"}), 피드백 ${Object.keys(feedbacks).length}건 (feedbacks.json ${fbLoaded ? "OK" : "캐시/없음"})`);
+  }
+}
+
+function getQuestionFeedback(q) {
+  const entry = feedbacks[qKey(q)];
+  if (entry && entry.feedback) return entry.feedback;
+  return q.feedback || "해설 없음";
+}
+
+function getQuestionKanjiMap(q) {
+  const entry = feedbacks[qKey(q)];
+  return (entry && entry.choiceKanji && typeof entry.choiceKanji === "object") ? entry.choiceKanji : {};
+}
+
+function formatQuestionText(q) {
+  const raw = String(q.q || "");
+  if (raw.includes("__")) {
+    const parts = raw.split("__");
+    let out = "";
+    for (let i = 0; i < parts.length; i++) {
+      const seg = escapeHtml(parts[i]);
+      if (i % 2 === 1 && parts[i].trim() !== "") {
+        out += `<u class="ul">${seg}</u>`;
+      } else {
+        out += seg;
+      }
+    }
+    return out;
+  }
+  const escaped = escapeHtml(raw);
+  const target = String(q.target || "").trim();
+  if (target) {
+    const escT = escapeHtml(target);
+    const idx = escaped.indexOf(escT);
+    if (idx !== -1) {
+      return escaped.slice(0, idx) + `<u class="ul">${escT}</u>` + escaped.slice(idx + escT.length);
+    }
+  }
+  return escaped;
+}
+
+function applyUnderlineState() {
+  document.body.classList.toggle("no-underline", !underlineEnabled);
+  const btn = document.getElementById("ulToggleBtn");
+  if (btn) btn.textContent = underlineEnabled ? "밑줄 끄기" : "밑줄 켜기";
+}
+
+function toggleUnderline() {
+  underlineEnabled = !underlineEnabled;
+  localStorage.setItem(STORAGE_UL, JSON.stringify(underlineEnabled));
+  applyUnderlineState();
+}
+
+function getActiveQuestions() {
+  if (!wrongOnlyMode) return questions;
+  return questions.filter(q => {
+    const h = historyData[qKey(q)];
+    return h && h.lastCorrect === false;
+  });
+}
+
+function getSolvedPageCount() {
+  const totalPages = Math.max(1, Math.ceil(questions.length / PAGE_SIZE));
+  let solvedPages = 0;
+  for (let p = 0; p < totalPages; p++) {
+    const slice = questions.slice(p * PAGE_SIZE, p * PAGE_SIZE + PAGE_SIZE);
+    if (slice.length > 0 && slice.every(q => {
+      const h = historyData[qKey(q)];
+      return h && h.lastChoice != null;
+    })) {
+      solvedPages++;
+    }
+  }
+  return solvedPages;
+}
+
+function selectChoice(globalIdx, choiceNum, e) {
+  if (e) e.preventDefault();
+  const activeList = getActiveQuestions();
+  const q = activeList[globalIdx];
+  if (!q) return;
+  const k = qKey(q);
+  const prev = historyData[k] || { attempts: 0, wrongCount: 0, lastChoice: null, lastCorrect: null };
+  const isCorrect = (choiceNum === q.ans);
+
+  historyData[k] = {
+    lastChoice: choiceNum,
+    attempts: prev.attempts + 1,
+    wrongCount: prev.wrongCount + (isCorrect ? 0 : 1),
+    lastCorrect: isCorrect,
+    updatedAt: new Date().toISOString()
+  };
+  saveHistory();
+
+  sessionAnswers[k] = choiceNum;
+  sessionLastAnsweredGlobalIndex = globalIdx;
+  render();
+}
+
+function getPageSlice() {
+  const activeList = getActiveQuestions();
+  const start = currentPage * PAGE_SIZE;
+  return { total: activeList.length, start, items: activeList.slice(start, start + PAGE_SIZE) };
+}
+
+function render() {
+  applyUnderlineState();
+  const sets = [...new Set(questions.map(q => q.set))];
+  document.getElementById("mainTitle").textContent =
+    sets.length > 0 ? `일본어 기출어휘 문제풀이 (${sets.join("·")}회)` : "일본어 기출어휘 문제풀이";
+
+  const { total, start, items } = getPageSlice();
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const visibleAnswered = items.filter(q => sessionAnswers[qKey(q)] != null).length;
+  const modeLabel = wrongOnlyMode ? "틀린문제 다시풀기" : "전체 문제";
+  const solvedPages = getSolvedPageCount();
+
+  document.getElementById("statusText").textContent =
+    `${modeLabel} · 페이지 ${currentPage + 1} / ${totalPages} · ${total}문항 (응답 ${visibleAnswered}개 · 완료 ${solvedPages}/${REVIEW_PAGE_THRESHOLD}p)`;
+
+  const lastQ = (sessionLastAnsweredGlobalIndex != null) ? getActiveQuestions()[sessionLastAnsweredGlobalIndex] : null;
+  document.getElementById("lastPickedText").textContent =
+    lastQ
+      ? `최종 선택: ${sessionLastAnsweredGlobalIndex + 1}번 (${sessionAnswers[qKey(lastQ)] ?? "-"}번)`
+      : "최종 선택: 없음";
+
+  const listEl = document.getElementById("questionList");
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="q-card">${
+      questions.length === 0
+        ? "questions.json을 불러오지 못했습니다. 같은 폴더에 questions.json을 두거나 관리 메뉴에서 불러오세요."
+        : "표시할 틀린 문제가 없습니다."
+    }</div>`;
+  } else {
+    listEl.innerHTML = items.map((q, i) => {
+      const gIdx = start + i;
+      const chosen = sessionAnswers[qKey(q)];
+      const choicesHtml = q.choices.map((txt, cIdx) => {
+        const num = cIdx + 1;
+        const sel = chosen === num ? "selected" : "";
+        return `<a href="#q-${q.set}-${q.no}" class="choice-link ${sel}" onclick="selectChoice(${gIdx}, ${num}, event)">
+          <span>${num}.</span><span>${escapeHtml(txt)}</span>
+        </a>`;
+      }).join("");
+      return `<article class="q-card" id="q-${q.set}-${q.no}">
+        <div class="q-head"><span>${q.set}회 · ${q.no}. (전체 ${gIdx + 1}.)</span><span>${chosen ? `선택: ${chosen}.` : "미선택"}</span></div>
+        <div class="q-text">${formatQuestionText(q)}</div>
+        <div class="choices">${choicesHtml}</div>
+      </article>`;
+    }).join("");
+  }
+
+  renderPager(totalPages, total);
+}
+
+function renderPager(totalPages, total) {
+  const pager = document.getElementById("pager");
+  const block = Math.floor(currentPage / 10);
+  const blockStart = block * 10;
+  const blockEnd = Math.min(totalPages, blockStart + 10);
+
+  let html = `<button type="button" class="page-num" onclick="goPage(${currentPage - 10})" ${currentPage <= 0 ? "disabled" : ""}>이전</button>`;
+  for (let p = blockStart; p < blockEnd; p++) {
+    const pStart = p * PAGE_SIZE;
+    const pEnd = Math.min(total, pStart + PAGE_SIZE);
+    const hasLastHere = sessionLastAnsweredGlobalIndex != null && sessionLastAnsweredGlobalIndex >= pStart && sessionLastAnsweredGlobalIndex < pEnd;
+    const activeCls = p === currentPage ? "active" : "";
+    const redCls = hasLastHere ? "answered-last" : "";
+    html += `<button type="button" class="page-num ${activeCls} ${redCls}" onclick="goPage(${p})">${p + 1}</button>`;
+  }
+  html += `<button type="button" class="page-num" onclick="goPage(${currentPage + 10})" ${currentPage >= totalPages - 1 ? "disabled" : ""}>다음</button>`;
+  pager.innerHTML = html;
+}
+
+function goPage(p) {
+  const activeTotal = getActiveQuestions().length;
+  const totalPages = Math.max(1, Math.ceil(activeTotal / PAGE_SIZE));
+  currentPage = Math.max(0, Math.min(totalPages - 1, p));
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function prevPage() { goPage(currentPage - 1); }
+function nextPage() { goPage(currentPage + 1); }
+
+function buildResultHtml() {
+  const { start, items } = getPageSlice();
+  let correct = 0;
+  const rows = items.map((q, i) => {
+    const gIdx = start + i;
+    const k = qKey(q);
+    const chosen = sessionAnswers[k] ?? null;
+    const isOk = chosen === q.ans;
+    if (isOk) correct++;
+
+    const kanjiMap = getQuestionKanjiMap(q);
+    const fbText = getQuestionFeedback(q);
+    const expItems = q.choices.map((kana, cIdx) => {
+      const num = cIdx + 1;
+      const label = num === q.ans
+        ? `<span class="ans-num-hl">${num}.</span>`
+        : `<span>${num}.</span>`;
+      const kanji = kanjiMap[num];
+      const kanjiPart = kanji ? `（${escapeHtml(kanji)}）` : "";
+      return `<span>${label}${escapeHtml(kana)}${kanjiPart}</span>`;
+    }).join("　　");
+
+    return `<div class="result-item">
+      <div><strong>${q.set}회 ${q.no}.</strong> (전체 ${gIdx + 1}.) · <span class="${isOk ? "ok" : "ng"}">${isOk ? "정답 (O)" : "오답 (X)"}</span> · 내 답: ${chosen ? chosen + "." : "미선택"} / 정답: ${q.ans}.</div>
+      <div>${formatQuestionText(q)}</div>
+      <div class="choice-exp-row">${expItems}</div>
+      <div style="color:#3f3f46;margin-top:4px;">해설: ${escapeHtml(fbText)}</div>
+    </div>`;
+  }).join("");
+  const answeredCount = items.filter(q => sessionAnswers[qKey(q)] != null).length;
+  const score = answeredCount === 0 || items.length === 0 ? 0 : Math.round((correct / items.length) * 100);
+  return { score, correct, total: items.length, answeredCount, rows };
+}
+
+function dismissResultsImmediately() {
+  try {
+    if (resultWinRef && !resultWinRef.closed) {
+      resultWinRef.close();
+    }
+  } catch (_) {}
+  resultWinRef = null;
+  const modal = document.getElementById("resultModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function openResults() {
+  dismissResultsImmediately();
+  const { score, correct, total, answeredCount, rows } = buildResultHtml();
+  const summaryText = answeredCount === 0
+    ? `점수: 0점 (미응답 · 0 / ${total})`
+    : `점수: ${score}점 (${correct} / ${total} · 응답 ${answeredCount}문항)`;
+  const win = window.open("", "jp_quiz_result_popup", "width=640,height=780");
+  const docHtml = `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>결과보기</title><style>body{font-family:sans-serif;padding:16px;line-height:1.55}u{text-decoration-thickness:2px;text-underline-offset:3px;background:#fef9c3}.ans-num-hl{background:#fde047;color:#0f172a;font-weight:900;padding:1px 5px;border-radius:4px;border:1px solid #ca8a04}.choice-exp-row{margin-top:6px;font-size:0.95rem;line-height:1.7;display:flex;flex-wrap:wrap;gap:6px 14px}.ok{color:#15803d;font-weight:700}.ng{color:#d92d20;font-weight:700}.result-item{border-bottom:1px solid #ddd;padding:10px 0}button{padding:10px 16px;font-size:1rem}</style></head>
+    <body><h2>${summaryText}</h2>${rows}<br><button onclick="window.close()">닫기</button></body></html>`;
+  if (win && win.document) {
+    resultWinRef = win;
+    win.document.write(docHtml);
+    win.document.close();
+  } else {
+    document.getElementById("resultTitle").textContent = summaryText;
+    document.getElementById("resultBody").innerHTML = rows;
+    document.getElementById("resultModal").classList.add("open");
+  }
+}
+
+document.addEventListener("visibilitychange", function() {
+  if (document.hidden) dismissResultsImmediately();
+});
+window.addEventListener("pagehide", dismissResultsImmediately);
+window.addEventListener("beforeunload", dismissResultsImmediately);
+
+function openManageModal() { document.getElementById("manageModal").classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function switchTab(tab) {
+  document.getElementById("tabForm").classList.toggle("active", tab === "form");
+  document.getElementById("tabFiles").classList.toggle("active", tab === "files");
+  document.getElementById("panelForm").style.display = tab === "form" ? "block" : "none";
+  document.getElementById("panelFiles").style.display = tab === "files" ? "block" : "none";
+}
+
+function addSingleQuestion() {
+  const set = Number(document.getElementById("inSet").value);
+  const no = Number(document.getElementById("inNo").value);
+  const q = document.getElementById("inQ").value.trim();
+  const target = document.getElementById("inTarget").value.trim();
+  const choices = [1,2,3,4].map(n => document.getElementById("inC" + n).value.trim());
+  const ans = Number(document.getElementById("inAns").value);
+  const feedback = document.getElementById("inFb").value.trim();
+
+  if (!set || !no || !q || choices.some(c => !c)) {
+    alert("회차, 번호, 지문, 1~4번 선택지를 모두 입력하세요.");
+    return;
+  }
+  const key = `${set}-${no}`;
+  const map = new Map(questions.map(item => [qKey(item), item]));
+  map.set(key, { set, no, q, target, choices, ans, feedback });
+  questions = Array.from(map.values()).sort((a, b) => (a.set - b.set) || (a.no - b.no));
+  cacheQuestions();
+
+  feedbacks[key] = Object.assign({ choiceKanji: {} }, feedbacks[key] || {}, { feedback });
+  cacheFeedbacks();
+  render();
+  alert(`${set}회 ${no}번 문항 및 피드백이 반영되었습니다.`);
+}
+
+function importQuestionsFile(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      questions = normalizeQuestions(JSON.parse(reader.result));
+      cacheQuestions();
+      currentPage = 0;
+      render();
+      alert(`questions.json 불러오기 완료 (${questions.length}문항)`);
+    } catch (err) { alert("questions.json 오류: " + err.message); }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function exportQuestionsJson() {
+  const blob = new Blob([JSON.stringify(questions, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "questions.json";
+  a.click();
+}
+
+function importFeedbacksFile(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      feedbacks = normalizeFeedbacks(JSON.parse(reader.result));
+      cacheFeedbacks();
+      alert(`feedbacks.json 불러오기 완료 (${Object.keys(feedbacks).length}건)`);
+    } catch (err) { alert("feedbacks.json 오류: " + err.message); }
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function exportFeedbacksJson() {
+  const blob = new Blob([JSON.stringify(feedbacks, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "feedbacks.json";
+  a.click();
+}
+
+function toggleWrongOnly(force) {
+  if (wrongOnlyMode) {
+    wrongOnlyMode = false;
+    currentPage = 0;
+    const btn = document.getElementById("wrongBtn");
+    if (btn) btn.textContent = "틀린문제 다시풀기";
+    render();
+    return;
+  }
+  const solvedPages = getSolvedPageCount();
+  if (!force && solvedPages < REVIEW_PAGE_THRESHOLD) {
+    const msg =
+      `틀린문제 다시풀기는 약 ${REVIEW_PAGE_THRESHOLD}페이지 이상 푼 뒤에 모아서 하는 것을 권장합니다.\n` +
+      `현재 완료 페이지: ${solvedPages}페이지\n\n` +
+      `지금 바로 틀린 문제만 모아서 여시겠습니까?`;
+    if (!confirm(msg)) return;
+  }
+  wrongOnlyMode = true;
+  currentPage = 0;
+  const btn = document.getElementById("wrongBtn");
+  if (btn) btn.textContent = "전체 문제 보기";
+  render();
+}
+
+function resetAnswers() {
+  sessionAnswers = {};
+  sessionLastAnsweredGlobalIndex = null;
+  render();
+}
+
+reloadExternalData(false);
+</script>
+</body>
+</html>
