@@ -312,19 +312,36 @@ const STORAGE_Q_CACHE = "jp_quiz_questions_cache_v1";
 const STORAGE_FB_CACHE = "jp_quiz_feedbacks_cache_v1";
 const STORAGE_HISTORY = "jp_quiz_history_v1";
 const STORAGE_UL = "jp_quiz_underline_v1";
+const STORAGE_PAGE = "jp_quiz_current_page_v1";
 const PAGE_SIZE = 10;
 const REVIEW_PAGE_THRESHOLD = 20;
 
 let questions = [];
-let feedbacks = {}; // { "7-1": { feedback: "...", choiceKanji: { "1": "..." } } }
+let feedbacks = {};
 let historyData = loadHistory();
 let sessionAnswers = {};
 let sessionLastAnsweredGlobalIndex = null;
 let wrongOnlyMode = false;
 let underlineEnabled = JSON.parse(localStorage.getItem(STORAGE_UL) ?? "true");
-let currentPage = 0;
+let currentPage = loadSavedPage();
 let resultWinRef = null;
 let isLoadingExternal = false;
+
+function loadSavedPage() {
+  try {
+    const raw = Number(localStorage.getItem(STORAGE_PAGE));
+    return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+  } catch (_) { return 0; }
+}
+
+function saveCurrentPage(p) {
+  try { localStorage.setItem(STORAGE_PAGE, String(p)); } catch (_) {}
+}
+
+function clampPageToQuestions(p) {
+  const totalPages = Math.max(1, Math.ceil(getActiveQuestions().length / PAGE_SIZE));
+  return Math.max(0, Math.min(totalPages - 1, p));
+}
 
 function qKey(q) {
   const m = String(q.set || "").match(/(\d+)/);
@@ -442,7 +459,7 @@ async function reloadExternalData(showAlert) {
   }
 
   isLoadingExternal = false;
-  currentPage = 0;
+  currentPage = clampPageToQuestions(loadSavedPage());
   render();
 
   if (showAlert) {
@@ -543,6 +560,7 @@ function selectChoice(globalIdx, choiceNum, e) {
 
   sessionAnswers[k] = choiceNum;
   sessionLastAnsweredGlobalIndex = globalIdx;
+  saveCurrentPage(currentPage);
   render();
 }
 
@@ -622,9 +640,8 @@ function renderPager(totalPages, total) {
 }
 
 function goPage(p) {
-  const activeTotal = getActiveQuestions().length;
-  const totalPages = Math.max(1, Math.ceil(activeTotal / PAGE_SIZE));
-  currentPage = Math.max(0, Math.min(totalPages - 1, p));
+  currentPage = clampPageToQuestions(p);
+  saveCurrentPage(currentPage);
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -651,7 +668,7 @@ function buildResultHtml() {
       const kanji = kanjiMap[num];
       const kanjiPart = kanji ? `（${escapeHtml(kanji)}）` : "";
       return `<span>${label}${escapeHtml(kana)}${kanjiPart}</span>`;
-    }).join("　　");
+    }).join("  ");
 
     return `<div class="result-item">
       <div><strong>${q.set}회 ${q.no}.</strong> (전체 ${gIdx + 1}.) · <span class="${isOk ? "ok" : "ng"}">${isOk ? "정답 (O)" : "오답 (X)"}</span> · 내 답: ${chosen ? chosen + "." : "미선택"} / 정답: ${q.ans}.</div>
@@ -747,7 +764,7 @@ function importQuestionsFile(ev) {
     try {
       questions = normalizeQuestions(JSON.parse(reader.result));
       cacheQuestions();
-      currentPage = 0;
+      currentPage = clampPageToQuestions(loadSavedPage());
       render();
       alert(`questions.json 불러오기 완료 (${questions.length}문항)`);
     } catch (err) { alert("questions.json 오류: " + err.message); }
@@ -788,7 +805,7 @@ function exportFeedbacksJson() {
 function toggleWrongOnly(force) {
   if (wrongOnlyMode) {
     wrongOnlyMode = false;
-    currentPage = 0;
+    currentPage = clampPageToQuestions(loadSavedPage());
     const btn = document.getElementById("wrongBtn");
     if (btn) btn.textContent = "틀린문제 다시풀기";
     render();
@@ -812,10 +829,15 @@ function toggleWrongOnly(force) {
 function resetAnswers() {
   sessionAnswers = {};
   sessionLastAnsweredGlobalIndex = null;
+  currentPage = 0;
+  saveCurrentPage(0);
   render();
 }
 
-reloadExternalData(false).catch(() => { render(); });
+reloadExternalData(false).catch(() => {
+  currentPage = clampPageToQuestions(loadSavedPage());
+  render();
+});
 </script>
 </body>
 </html>
