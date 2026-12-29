@@ -343,10 +343,23 @@ function clampPageToQuestions(p) {
   return Math.max(0, Math.min(totalPages - 1, p));
 }
 
+function normalizeSet(rawSet) {
+  const str = String(rawSet || "").trim();
+  const m = str.match(/^([a-zA-Z]+)[_-]?0*(\d+)$/);
+  if (m) return `${m[1].toLowerCase()}${m[2]}`;
+  const mNum = str.match(/(\d+)/);
+  return mNum ? `k${mNum[1]}` : str.toLowerCase();
+}
+
+function compareSets(a, b) {
+  const pa = a.startsWith("y") ? 1 : (a.startsWith("k") ? 0 : 2);
+  const pb = b.startsWith("y") ? 1 : (b.startsWith("k") ? 0 : 2);
+  if (pa !== pb) return pa - pb;
+  return String(a).localeCompare(String(b), "ko", { numeric: true });
+}
+
 function qKey(q) {
-  const m = String(q.set || "").match(/(\d+)/);
-  const s = m ? `k${m[1]}` : String(q.set || "").toLowerCase();
-  return `${s}_${q.no}`;
+  return `${normalizeSet(q.set)}_${q.no}`;
 }
 
 function escapeHtml(str) {
@@ -381,7 +394,7 @@ function normalizeQuestions(raw) {
   return raw
     .filter(item => item && item.set != null && item.no != null && item.q && Array.isArray(item.choices))
     .map(item => ({
-      set: (() => { const m = String(item.set).match(/(\d+)/); return m ? `k${m[1]}` : String(item.set).toLowerCase(); })(),
+      set: normalizeSet(item.set),
       no: Number(item.no),
       q: String(item.q),
       target: String(item.target || ""),
@@ -389,7 +402,7 @@ function normalizeQuestions(raw) {
       ans: Number(item.ans || 1),
       feedback: String(item.feedback || "")
     }))
-    .sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
+    .sort((a, b) => compareSets(a.set, b.set) || (a.no - b.no));
 }
 
 function normalizeFeedbacks(raw) {
@@ -400,8 +413,8 @@ function normalizeFeedbacks(raw) {
       if (!item) return;
       const rawKey = item.key || ((item.set != null && item.no != null) ? `${item.set}_${item.no}` : null);
       if (!rawKey) return;
-      const m = String(rawKey).match(/^k?0*(\d+)[_-](\d+)$/i);
-      const key = m ? `k${m[1]}_${m[2]}` : String(rawKey);
+      const m = String(rawKey).match(/^([a-zA-Z]?)[_-]?0*(\d+)[_-](\d+)$/i);
+      const key = m ? `${(m[1] || "k").toLowerCase()}${m[2]}_${m[3]}` : String(rawKey);
       out[key] = {
         feedback: String(item.feedback || ""),
         choiceKanji: (item.choiceKanji && typeof item.choiceKanji === "object") ? item.choiceKanji : {}
@@ -573,8 +586,13 @@ function getPageSlice() {
 function render() {
   applyUnderlineState();
   const sets = [...new Set(questions.map(q => q.set))];
+  const kSets = sets.filter(s => s.startsWith("k"));
+  const ySets = sets.filter(s => s.startsWith("y"));
+  const rangeLabel = ySets.length > 0
+    ? `k1~k${kSets.length}, y1~y${ySets.length}`
+    : `k1 : k${sets.length}`;
   document.getElementById("mainTitle").textContent =
-    sets.length > 0 ? `일본어 기출어휘 확인문제 (k1_1 : k${sets.length})` : "일본어 기출어휘 확인문제";
+    sets.length > 0 ? `일본어 기출·예상어휘 확인문제 (${rangeLabel})` : "일본어 기출·예상어휘 확인문제";
 
   const { total, start, items } = getPageSlice();
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -726,8 +744,7 @@ function switchTab(tab) {
 
 function addSingleQuestion() {
   const rawSet = String(document.getElementById("inSet").value || "").trim();
-  const mSet = rawSet.match(/(\d+)/);
-  const set = mSet ? `k${mSet[1]}` : rawSet.toLowerCase();
+  const set = normalizeSet(rawSet);
   const no = Number(document.getElementById("inNo").value);
   const q = document.getElementById("inQ").value.trim();
   const target = document.getElementById("inTarget").value.trim();
@@ -742,7 +759,7 @@ function addSingleQuestion() {
   const key = `${set}_${no}`;
   const map = new Map(questions.map(item => [qKey(item), item]));
   map.set(key, { set, no, q, target, choices, ans, feedback });
-  questions = Array.from(map.values()).sort((a, b) => String(a.set).localeCompare(String(b.set), "ko", { numeric: true }) || (a.no - b.no));
+  questions = Array.from(map.values()).sort((a, b) => compareSets(a.set, b.set) || (a.no - b.no));
   cacheQuestions();
 
   feedbacks[key] = Object.assign({ choiceKanji: {} }, feedbacks[key] || {}, { feedback });
