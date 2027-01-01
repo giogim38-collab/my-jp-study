@@ -68,7 +68,11 @@
       font-size: 15px;
       line-height: 1.85;
       white-space: pre-wrap;
-      margin-bottom: 16px;
+      margin-top: 16px;
+      margin-bottom: 12px;
+    }
+    .passage:first-child {
+      margin-top: 0;
     }
     .question-box {
       background: #f3f4f6;
@@ -292,23 +296,27 @@
       const start = currentPage * PAGE_SIZE;
       const pageItems = questions.slice(start, start + PAGE_SIZE);
 
-      const passageItem = pageItems.find(q => q.passage);
+      // 상단 고정 passage 영역은 사용하지 않음
       const passageEl = document.getElementById('passage');
-      if (passageItem) {
-        passageEl.style.display = 'block';
-        passageEl.textContent = passageItem.passage;
-      } else {
-        passageEl.style.display = 'none';
-      }
+      passageEl.style.display = 'none';
 
       const container = document.getElementById('questions-container');
       if (pageItems.length === 0) {
         container.innerHTML = '<div class="q-item">./data/grammar_questions.json 또는 ./data/questions.json을 불러오지 못했습니다.</div>';
       } else {
+        let shownCPassage = false;
+
         container.innerHTML = pageItems.map((q, offset) => {
           const gIdx = start + offset;
           const key = getQKey(q, gIdx);
           const picked = selectedMap[key];
+
+          // c타입이 시작되는 첫 문항 바로 위에만 본문 1회 삽입
+          let passageHtml = '';
+          if (q.type === 'c' && q.passage && !shownCPassage) {
+            shownCPassage = true;
+            passageHtml = `<div class="passage">${q.passage}</div>`;
+          }
 
           const choicesHtml = q.choices.map((label, cIdx) => {
             const activeClass = picked === cIdx ? ' selected' : '';
@@ -317,6 +325,7 @@
           }).join('');
 
           return `
+            ${passageHtml}
             <article class="q-item">
               <div class="meta">
                 <span>${q.id} · ${q.no}번${q.code ? ` (${q.code})` : ''}</span>
