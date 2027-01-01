@@ -3,251 +3,195 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JLPT Grammar</title>
+  <title>JLPT 문법</title>
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f6f7f9; color: #1b222c; }
-    header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d9dfe7; }
-    nav a { margin-left: 8px; text-decoration: none; color: #1b222c; padding: 6px 10px; border-radius: 6px; border: 1px solid #d9dfe7; font-size: 13px; }
-    nav a.active { background: #1f5eff; color: #fff; border-color: #1f5eff; }
-    main { max-width: 900px; margin: 16px auto; padding: 0 16px; }
-    .card { background: #fff; border: 1px solid #d9dfe7; border-radius: 12px; padding: 20px; }
-    .passage { white-space: pre-wrap; background: #f8fafc; border: 1px solid #d9dfe7; border-radius: 8px; padding: 14px; margin-bottom: 14px; line-height: 1.7; }
-    .prompt { font-size: 19px; line-height: 1.6; margin: 12px 0 12px; }
-
-    .paren-wrap {
-      margin: 14px 0 18px;
-      padding: 14px;
-      background: #fafbfd;
-      border: 1px solid #d9dfe7;
-      border-radius: 10px;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans JP", sans-serif;
+      background: #f5f6f8;
+      color: #1f2937;
     }
-    .paren-row {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 14px;
-    }
-    .paren-slot {
-      min-width: 0;
-      padding: 10px 6px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-align: center;
-    }
-    .paren-slot.star-slot {
-      border-color: #94a3b8;
-      font-weight: 700;
-    }
-    .paren-slot.filled {
-      border-color: #1f5eff;
-      background: #eef3ff;
-      font-weight: 600;
-    }
-    .paren-actions {
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 12px 24px;
       display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
+      align-items: center;
+      justify-content: space-between;
     }
-    .clear-btn {
-      padding: 5px 10px;
-      font-size: 12px;
-      border: 1px solid #cbd5e1;
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .nav-tab {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      padding: 6px 12px;
       border-radius: 6px;
-      background: #fff;
+      font-size: 13px;
       cursor: pointer;
     }
-
-    .choices { display: grid; gap: 8px; }
-    .choice { text-align: left; padding: 11px 14px; border: 1px solid #d9dfe7; border-radius: 8px; background: #fff; cursor: pointer; font-size: 15px; }
-    .choice.selected { border-color: #1f5eff; background: #eef3ff; }
-    .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #eef3ff; display: none; white-space: pre-wrap; line-height: 1.6; }
-    .nav { display: flex; justify-content: space-between; margin-top: 16px; }
-    button.nav-btn { padding: 8px 14px; border: 1px solid #d9dfe7; border-radius: 8px; background: #fff; cursor: pointer; }
+    .nav-tab.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    main {
+      max-width: 760px;
+      margin: 36px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .meta {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+    .stem {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+    .question-box {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 18px 20px;
+      font-size: 17px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      margin-bottom: 20px;
+    }
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .choice {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 13px 16px;
+      font-size: 15px;
+      color: #111827;
+      cursor: pointer;
+    }
+    .choice:hover {
+      background: #f9fafb;
+    }
+    .choice.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: #f9fafb;
+    }
   </style>
 </head>
 <body>
   <header>
-    <strong>JLPT 문법</strong>
-    <nav>
-      <a href="../Quiz.html">언어문자</a>
-      <a href="./grammar.html" class="active">문법</a>
-      <a href="../listening.html">청해</a>
-      <a href="../reading.html">독해</a>
-    </nav>
-  </header>
-  <main>
-    <div class="card">
-      <div id="meta"></div>
-      <div id="passage" class="passage" style="display:none;"></div>
-      <div id="prompt" class="prompt"></div>
-      <div id="paren-wrap" class="paren-wrap" style="display:none;">
-        <div id="paren-row" class="paren-row"></div>
-        <div class="paren-actions">
-          <button type="button" class="clear-btn" id="clear-slots">칸 비우기</button>
-        </div>
-      </div>
-      <div id="choices" class="choices"></div>
-      <div id="feedback" class="feedback"></div>
-      <div class="nav">
-        <button class="nav-btn" id="prev">이전</button>
-        <button class="nav-btn" id="next">다음</button>
-      </div>
+    <div class="brand">JLPT 문법</div>
+    <div class="nav-tabs">
+      <button class="nav-tab" type="button">언어문자</button>
+      <button class="nav-tab active" type="button">문법</button>
+      <button class="nav-tab" type="button">청해</button>
+      <button class="nav-tab" type="button">독해</button>
     </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="meta" id="meta">타입 B · 13번 (13/20)</div>
+      <div class="stem" id="stem">仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。</div>
+      <div class="question-box" id="question-box">仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。</div>
+
+      <div class="choices" id="choices">
+        <button class="choice" type="button" data-idx="0">1. には</button>
+        <button class="choice" type="button" data-idx="1">2. 妻にも</button>
+        <button class="choice" type="button" data-idx="2">3. 去られる</button>
+        <button class="choice" type="button" data-idx="3">4. 無視され</button>
+      </div>
+
+      <div class="footer-nav">
+        <button class="btn" id="prev-btn" type="button">이전</button>
+        <button class="btn" id="next-btn" type="button">다음</button>
+      </div>
+    </section>
   </main>
+
   <script>
-    const STORAGE_KEY = "jp_quiz_state_grammar";
-    const state = (() => {
-      try {
-        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        return { index: s.index ?? 0, answers: s.answers ?? {}, orders: s.orders ?? {} };
-      } catch {
-        return { index: 0, answers: {}, orders: {} };
+    const questions = [
+      {
+        meta: '타입 B · 13번 (13/20)',
+        stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
+        boxText: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
+        choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
       }
-    })();
-    let questions = [];
-    let feedbacks = {};
+    ];
 
-    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
-    async function load() {
-      try {
-        const [qRes, fRes] = await Promise.all([
-          fetch("./data/grammar_questions.json"),
-          fetch("./data/grammar_feedbacks.json")
-        ]);
-        const qData = await qRes.json();
-        const fData = await fRes.json();
-        questions = qData.questions || [];
-        feedbacks = fData.feedbacks || {};
-        if (state.index >= questions.length) state.index = 0;
-        render();
-      } catch (err) {
-        document.getElementById("meta").textContent = "문법 데이터를 불러오지 못했습니다.";
-      }
-    }
-
-    function formatParenSlot(text, isStar, isFilled) {
-      if (isFilled) return `( ${text} )`;
-      if (isStar) return "(      *      )";
-      return "(              )";
-    }
-
-    function renderParenRow(q) {
-      const wrap = document.getElementById("paren-wrap");
-      const row = document.getElementById("paren-row");
-      if (q.type !== "b") {
-        wrap.style.display = "none";
-        row.innerHTML = "";
-        return;
-      }
-      wrap.style.display = "block";
-      row.innerHTML = "";
-
-      const starIdx = Math.max(0, Math.min(3, (q.answer || 1) - 1));
-      const order = state.orders[q.id] || [];
-
-      for (let i = 0; i < 4; i++) {
-        const num = order[i];
-        const label = num ? `${num}. ${q.choices[num - 1]}` : "";
-        const isStar = i === starIdx;
-        const slot = document.createElement("button");
-        slot.type = "button";
-        slot.className = "paren-slot" + (isStar ? " star-slot" : "") + (num ? " filled" : "");
-        slot.textContent = formatParenSlot(label, isStar, Boolean(num));
-        slot.title = num ? "클릭하면 이 칸을 비웁니다" : (isStar ? "별표 위치" : `${i + 1}번째 칸`);
-        slot.onclick = () => {
-          const next = [...(state.orders[q.id] || [])];
-          next[i] = null;
-          state.orders[q.id] = next;
-          state.answers[q.id] = next[starIdx] || null;
-          save();
-          render();
-        };
-        row.appendChild(slot);
-      }
-    }
+    let current = 0;
+    const selectedMap = {};
 
     function render() {
-      const q = questions[state.index];
-      if (!q) return;
-      document.getElementById("meta").textContent = `타입 ${q.type.toUpperCase()} · ${q.no}번 (${state.index + 1}/${questions.length})`;
+      const q = questions[current];
+      document.getElementById('meta').textContent = q.meta;
+      document.getElementById('stem').textContent = q.stem;
+      document.getElementById('question-box').textContent = q.boxText;
 
-      const pEl = document.getElementById("passage");
-      pEl.style.display = q.passage ? "block" : "none";
-      pEl.textContent = q.passage || "";
-
-      const promptText = q.prompt || "";
-      document.getElementById("prompt").textContent =
-        q.type === "b" ? promptText.replace(/[_＿\s]*★[_＿\s]*/g, " (      *      ) ") : promptText;
-
-      renderParenRow(q);
-
-      const cEl = document.getElementById("choices");
-      const fEl = document.getElementById("feedback");
-      cEl.innerHTML = "";
-      fEl.style.display = "none";
-
-      const picked = state.answers[q.id];
-      const order = state.orders[q.id] || [];
-      const starIdx = Math.max(0, Math.min(3, (q.answer || 1) - 1));
-
-      (q.choices || []).forEach((c, idx) => {
-        const num = idx + 1;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        const active = q.type === "b" ? order.includes(num) : picked === num;
-        btn.className = "choice" + (active ? " selected" : "");
-        btn.textContent = `${num}. ${c}`;
-        btn.onclick = () => {
-          if (q.type === "b") {
-            const next = [...(state.orders[q.id] || [])];
-            const found = next.indexOf(num);
-            if (found !== -1) next[found] = null;
-            else {
-              const empty = [0, 1, 2, 3].find((i) => !next[i]);
-              if (empty !== undefined) next[empty] = num;
-            }
-            state.orders[q.id] = next;
-            state.answers[q.id] = next[starIdx] || null;
-          } else {
-            state.answers[q.id] = num;
-          }
-          save();
+      const choicesEl = document.getElementById('choices');
+      choicesEl.innerHTML = '';
+      q.choices.forEach((label, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice' + (selectedMap[current] === idx ? ' selected' : '');
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          selectedMap[current] = idx;
           render();
-        };
-        cEl.appendChild(btn);
+        });
+        choicesEl.appendChild(btn);
       });
-
-      if (q.type === "b") {
-        if (order.filter(Boolean).length === 4) {
-          const ok = Array.isArray(q.order) && q.order.every((v, i) => order[i] === v);
-          const fb = feedbacks[q.id] || "";
-          fEl.textContent = `${ok ? "정답" : `오답 (정답 순서: ${(q.order || []).join(" ")})`}${fb ? `\n${fb}` : ""}`;
-          fEl.style.display = "block";
-        }
-      } else if (picked) {
-        fEl.textContent = picked === q.answer ? "정답" : `오답 (정답: ${q.answer}번)`;
-        fEl.style.display = "block";
-      }
     }
 
-    document.getElementById("clear-slots").onclick = () => {
-      const q = questions[state.index];
-      if (!q) return;
-      state.orders[q.id] = [];
-      state.answers[q.id] = null;
-      save();
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      current = (current - 1 + questions.length) % questions.length;
       render();
-    };
-    document.getElementById("prev").onclick = () => { if (state.index > 0) { state.index--; save(); render(); } };
-    document.getElementById("next").onclick = () => { if (state.index < questions.length - 1) { state.index++; save(); render(); } };
-    load();
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      current = (current + 1) % questions.length;
+      render();
+    });
+
+    render();
   </script>
 </body>
 </html>
