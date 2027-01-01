@@ -218,7 +218,7 @@
     <div class="brand">JLPT 문법</div>
     <nav class="nav-tabs" aria-label="영역 이동">
       <a class="nav-tab" href="./Quiz.html" target="_self">언어문자</a>
-      <a class="nav-tab active" href="./grammar_2.html" target="_self">문법</a>
+      <a class="nav-tab active" href="./grammar.html" target="_self">문법</a>
       <a class="nav-tab" href="./listening.html" target="_self">청해</a>
       <a class="nav-tab" href="./reading.html" target="_self">독해</a>
     </nav>
@@ -282,7 +282,8 @@
     function normalizeQuestions(raw) {
       const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.questions) ? raw.questions : []);
       return list.map((q, idx) => ({
-        id: normalizeKey(q.id) || `g_${idx + 1}`,
+        id: normalizeKey(q.id) || `g_1-${q.no ?? idx + 1}`,
+        rawId: String(q.id ?? '').trim(),
         type: q.type || '',
         no: q.no ?? (idx + 1),
         code: q.code || '',
@@ -299,7 +300,9 @@
       const src = (raw.feedbacks && typeof raw.feedbacks === 'object') ? raw.feedbacks : raw;
       const map = {};
       Object.entries(src).forEach(([k, v]) => {
-        map[normalizeKey(k)] = v;
+        const trimmed = String(k || '').trim();
+        map[trimmed] = v;
+        map[normalizeKey(trimmed)] = v;
       });
       return map;
     }
@@ -414,6 +417,22 @@
       pager.innerHTML = parts.join('');
     }
 
+    function findFeedback(q, key) {
+      const candidates = [
+        q.rawId,
+        q.id,
+        key,
+        normalizeKey(q.rawId),
+        normalizeKey(q.id),
+        `g_1-${q.no}`
+      ].filter(Boolean);
+
+      for (const c of candidates) {
+        if (feedbacks[c]) return feedbacks[c];
+      }
+      return '';
+    }
+
     function renderFeedback() {
       const { start, items: pageItems } = getCurrentPageItems();
       let correct = 0;
@@ -427,21 +446,21 @@
         const isOk = picked === q.answerIdx;
         if (isOk) correct += 1;
 
-        const fbText = feedbacks[q.id] || feedbacks[key] || '';
+        const fbText = findFeedback(q, key);
         const pickedLabel = picked !== undefined ? `${picked + 1}번` : '미선택';
         const answerLabel = `${q.answerIdx + 1}번`;
 
         return `
           <div class="fb-item">
             <div>
-              <strong>${q.id} (${q.no}번)</strong> ·
+              <strong>${q.rawId || q.id} (${q.no}번)</strong> ·
               <span class="${isOk ? 'ok' : 'no'}">${isOk ? '정답' : '오답'}</span>
               (내 선택: ${pickedLabel} / 정답: ${answerLabel})
             </div>
             ${
               fbText
                 ? `<div class="fb-explain">${fbText}</div>`
-                : `<div class="fb-missing">grammar_feedbacks.json에 ${q.id} 해설이 없습니다.</div>`
+                : `<div class="fb-missing">grammar_feedbacks.json에 ${q.rawId || q.id} 해설이 없습니다.</div>`
             }
           </div>
         `;
