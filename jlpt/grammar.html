@@ -30,14 +30,13 @@
       padding: 6px 12px;
       border-radius: 6px;
       font-size: 13px;
-      cursor: pointer;
     }
     .nav-tab.active {
       background: #2563eb;
       border-color: #2563eb;
       color: #ffffff;
     }
-    main { max-width: 760px; margin: 36px auto; padding: 0 16px; }
+    main { max-width: 780px; margin: 30px auto; padding: 0 16px; }
     .card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -46,18 +45,27 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
     .meta { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
-    .stem { font-size: 18px; margin-bottom: 14px; }
+    .passage {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-size: 15px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+    }
     .question-box {
       background: #f3f4f6;
       border: 1px solid #e5e7eb;
       border-radius: 10px;
       padding: 18px 20px;
       font-size: 17px;
-      line-height: 1.7;
+      line-height: 1.8;
       white-space: pre-wrap;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
-    .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+    .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
     .choice {
       width: 100%;
       text-align: left;
@@ -70,7 +78,25 @@
       cursor: pointer;
     }
     .choice:hover { background: #f9fafb; }
-    .choice.selected { border-color: #2563eb; background: #eff6ff; }
+    .choice.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      font-weight: 600;
+    }
+    .choice.wrong {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+    .result {
+      font-size: 14px;
+      margin-bottom: 18px;
+      min-height: 20px;
+      font-weight: 600;
+    }
+    .result.ok { color: #15803d; }
+    .result.no { color: #b91c1c; }
     .footer-nav {
       display: flex;
       justify-content: space-between;
@@ -105,10 +131,10 @@
   <main>
     <section class="card">
       <div class="meta" id="meta"></div>
-      <div class="stem" id="stem"></div>
+      <div class="passage" id="passage" style="display:none;"></div>
       <div class="question-box" id="question-box"></div>
-
       <div class="choices" id="choices"></div>
+      <div class="result" id="result"></div>
 
       <div class="footer-nav">
         <button class="btn" id="prev-btn" type="button">이전</button>
@@ -119,44 +145,181 @@
   </main>
 
   <script>
-    // 실제 저장소의 다른 탭 파일명으로 맞추세요.
+    const passageText = `学生、[16] 教育という行為そのものに絶望的になることは多々あります。それは東大だろうが何だろうが変わりません。つくづく思うのは、若い人をまともに教育するのなら、まず人のことがわかるようにしなさいと、当たり前のことから [17] ということです。
+別に道徳教育を強化しろということではなく、それが学問の本質にかかわるからです。普通に人間がやっていることぐらい一応全部やってこないと、わかるようにはならないことが [18] 。
+「結婚したらどうなるんですか」ということに疑問が湧くのも無理はない。けれども、そんなこと説明しても意味がない。一度してみなさいよという話でしかない。それをしないで耳で聞いても駄目なのは [19] 。
+おそらく、きっかけは教育へのある種の閉塞感だったのでしょう。近年、学校での「ゆとり教育」とか「自然学習」といったものが盛んに唱えられるようになりました。こうした動きは、一見、これまで述べてきた「身体」なり「無意識」なり「自然」なりを意識させることに繋がるように思えるかもしれません。
+が、実際にはまったく意味がない。頭でっかちになっている。小学校で、必ず自然学習なんて言って申し訳程度に田舎に連れて行くけれども、ある種の骨抜きでしかない。
+私がかかわっている保育園が、毎年一回、契約している芋畑に芋掘りに行く。ある日、そこに行ったら、隣りに同じような芋畑があって、全部、葉っぱがしおれている。そこのお百姓さんに、「あれ、何ですか」と聞いたら、
+「お宅と同じで、幼稚園の芋掘り用の畑ですよ。」
+「だけど、全部、しおれているじゃないですか。どうしてですか。」
+「あそこの幼稚園用の芋は、子どもが引っ張ったらすぐに抜けるように最初から掘ってある。一遍、掘って埋め直してあるからしおれているんだよ。」
+[20] 。そこにあるのは自然ではなくて、人為的に用意された環境のみ。これではディズニーランドやテーマパークと同じことですから。
+(養老孟司『バカの壁』による)`;
+
     const questions = [
       {
-        meta: '타입 B · 12번',
-        stem: '例文1 (*)',
-        text: 'ここに文 (         ) (         ) (    *    ) (         )終わる。',
-        choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
+        meta: '타입 A · 1번 (1/20)',
+        text: 'たとえ相手がどういう人(         )と、正正堂堂と闘うつもりです。',
+        choices: ['1. だろう', '2. あろう', '3. よう', '4. です'],
+        answer: 1
       },
       {
-        meta: '타입 B · 13번',
-        stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
-        text: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
-        choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
+        meta: '타입 A · 2번 (2/20)',
+        text: 'リスクを負うこと(         )、新しい道を切り開くことはできないだろう。',
+        choices: ['1. なくて', '2. なしに', '3. ないで', '4. ないと'],
+        answer: 1
       },
       {
-        meta: '타입 B · 14번',
-        stem: '例文3 (*)',
-        text: 'ここに文 (    *    ) (         ) (         ) (         )終わる。',
-        choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
+        meta: '타입 A · 3번 (3/20)',
+        text: '圧力を加えれば、どんどん透明になり、ついにはほとんど見えなくなってしまうというようなものは見たこともないし、想像(         )。',
+        choices: ['1. せずにはおかない', '2. せしめるほどだ', '3. だにとっている', '4. すらできない'],
+        answer: 3
+      },
+      {
+        meta: '타입 A · 4번 (4/20)',
+        text: '大学生にもなって、そんな簡単なこともできない(         )、実に情けないことだ。',
+        choices: ['1. わけに', '2. にすら', '3. とは', '4. ものの'],
+        answer: 2
+      },
+      {
+        meta: '타입 A · 5번 (5/20)',
+        text: '初心者じゃ(         )、それくらいのことはわかるはずだ。',
+        choices: ['1. ありながら', '2. ありそうに', '3. あるまいし', '4. あるほどに'],
+        answer: 2
+      },
+      {
+        meta: '타입 A · 6번 (6/20)',
+        text: '都民の皆さんの協力(         )、ゴミ問題の解決は不可能だ。',
+        choices: ['1. とおりに', '2. なくして', '3. ならでは', '4. に限らず'],
+        answer: 1
+      },
+      {
+        meta: '타입 A · 7번 (7/20)',
+        text: '牧場で飲んだ牛乳は、しぼりたて(         )、さすがに濃厚でとてもおいしかった。',
+        choices: ['1. とあって', '2. にあって', '3. として', '4. にして'],
+        answer: 0
+      },
+      {
+        meta: '타입 A · 8번 (8/20)',
+        text: 'やっと梅雨が明けた(         )、今度は大型台風が接近中とのことだ。',
+        choices: ['1. と思いきや', '2. といえども', '3. とばかりに', '4. というもので'],
+        answer: 0
+      },
+      {
+        meta: '타입 A · 9번 (9/20)',
+        text: '中村さんは学校の先生をしていた(         )、今も人前で話すのがうまい。',
+        choices: ['1. だけあって', '2. きっかけで', '3. にしては', '4. からには'],
+        answer: 0
+      },
+      {
+        meta: '타입 A · 10번 (10/20)',
+        text: 'そこへ行かせてもらうと考えた(         )娘は嬉しくなった。',
+        choices: ['1. ようで', '2. ためで', '3. だけで', '4. ばかりで'],
+        answer: 2
+      },
+      {
+        meta: '타입 B · 11번 (11/20)',
+        text: '刑務所で火事があったが、(         ) (    *    ) (         ) (         )多くの人が亡くなった。',
+        choices: ['1. にも', '2. 逃げられず', '3. 逃げよう', '4. 受刑者たちは'],
+        answer: 2,
+        order: '4-3-1-2'
+      },
+      {
+        meta: '타입 B · 12번 (12/20)',
+        text: 'レコードが(         ) (    *    ) (         ) (         )彼は自分の作りたい音楽を作り続けた。',
+        choices: ['1. 売れ', '2. まいが', '3. 売れようが', '4. 関係なく'],
+        answer: 1,
+        order: '3-1-2-4'
+      },
+      {
+        meta: '타입 B · 13번 (13/20)',
+        text: '仕事優先で家庭を顧みなかった彼は、子供(         ) (    *    ) (         ) (         )始末だった。',
+        choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され'],
+        answer: 1,
+        order: '1-4-2-3'
+      },
+      {
+        meta: '타입 B · 14번 (14/20)',
+        text: '(         ) (    *    ) (         ) (         )うつ病の状態が良くなったり悪くなったりを繰り返しながら少しずつ回復していきます。',
+        choices: ['1. 治療によって', '2. 段階で', '3. 回復に向かい', '4. つつある'],
+        answer: 3,
+        order: '1-3-4-2'
+      },
+      {
+        meta: '타입 B · 15번 (15/20)',
+        text: '田中さん(         ) (    *    ) (         ) (         )しまう人だそうだ。',
+        choices: ['1. 3日で使って', '2. ときたら', '3. 1か月の給料を', '4. ギャンブルが好きで'],
+        answer: 2,
+        order: '2-4-3-1'
+      },
+      {
+        meta: '타입 C · 16번 (16/20)',
+        passage: true,
+        text: '본문의 [16]에 들어갈 가장 알맞은 것을 고르세요.',
+        choices: ['1. ひいては', '2. あるいは', '3. さほどは', '4. もしくは'],
+        answer: 0
+      },
+      {
+        meta: '타입 C · 17번 (17/20)',
+        passage: true,
+        text: '본문의 [17]에 들어갈 가장 알맞은 것을 고르세요.',
+        choices: ['1. 教えずにおくものか', '2. 教えずにはおかない', '3. 教えていくべきだ', '4. 教えていくべきではない'],
+        answer: 2
+      },
+      {
+        meta: '타입 C · 18번 (18/20)',
+        passage: true,
+        text: '본문의 [18]에 들어갈 가장 알맞은 것을 고르세요.',
+        choices: ['1. 物事を知らないにもほどがあります', '2. 山は多ければ多いほどいいです', '3. 物の数にも入りません', '4. 山ほどあります'],
+        answer: 3
+      },
+      {
+        meta: '타입 C · 19번 (19/20)',
+        passage: true,
+        text: '본문의 [19]에 들어갈 가장 알맞은 것을 고르세요.',
+        choices: ['1. 言うくらいです', '2. 言うまでもありません', '3. 言うきらいがあります', '4. 言うものがあります'],
+        answer: 1
+      },
+      {
+        meta: '타입 C · 20번 (20/20)',
+        passage: true,
+        text: '본문의 [20]에 들어갈 가장 알맞은 것을 고르세요.',
+        choices: ['1. これでは違反です', '2. それでは迷惑です', '3. これでは詐欺です', '4. それではお伺いします'],
+        answer: 2
       }
     ];
 
-    let current = 1;
+    let current = 0;
     const selectedMap = {};
 
     function render() {
       const q = questions[current];
       document.getElementById('meta').textContent = q.meta;
-      document.getElementById('stem').textContent = q.stem;
+
+      const passageEl = document.getElementById('passage');
+      if (q.passage) {
+        passageEl.style.display = 'block';
+        passageEl.textContent = passageText;
+      } else {
+        passageEl.style.display = 'none';
+      }
+
       document.getElementById('question-box').textContent = q.text;
       document.getElementById('status').textContent = `${current + 1} / ${questions.length}`;
 
+      const picked = selectedMap[current];
       const choicesEl = document.getElementById('choices');
       choicesEl.innerHTML = '';
+
       q.choices.forEach((label, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'choice' + (selectedMap[current] === idx ? ' selected' : '');
+        btn.className = 'choice';
+        if (picked !== undefined) {
+          if (idx === q.answer) btn.classList.add('correct');
+          else if (idx === picked) btn.classList.add('wrong');
+        }
         btn.textContent = label;
         btn.addEventListener('click', () => {
           selectedMap[current] = idx;
@@ -165,7 +328,20 @@
         choicesEl.appendChild(btn);
       });
 
-      // 순환 대신 끝에서 멈추도록 처리
+      const resultEl = document.getElementById('result');
+      if (picked === undefined) {
+        resultEl.textContent = '';
+        resultEl.className = 'result';
+      } else if (picked === q.answer) {
+        resultEl.textContent = q.order ? `정답입니다! (배열: ${q.order})` : '정답입니다!';
+        resultEl.className = 'result ok';
+      } else {
+        resultEl.textContent = q.order
+          ? `오답입니다. 정답은 ${q.answer + 1}번 (배열: ${q.order})`
+          : `오답입니다. 정답은 ${q.answer + 1}번`;
+        resultEl.className = 'result no';
+      }
+
       document.getElementById('prev-btn').disabled = current <= 0;
       document.getElementById('next-btn').disabled = current >= questions.length - 1;
     }
