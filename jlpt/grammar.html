@@ -23,6 +23,7 @@
     .brand { font-weight: 700; font-size: 16px; }
     .nav-tabs { display: flex; gap: 8px; }
     .nav-tab {
+      text-decoration: none;
       border: 1px solid #d1d5db;
       background: #ffffff;
       color: #374151;
@@ -87,18 +88,18 @@
       cursor: pointer;
     }
     .btn:hover:not(:disabled) { background: #f9fafb; }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">JLPT 문법</div>
-    <div class="nav-tabs">
-      <button class="nav-tab" type="button">언어문자</button>
-      <button class="nav-tab active" type="button">문법</button>
-      <button class="nav-tab" type="button">청해</button>
-      <button class="nav-tab" type="button">독해</button>
-    </div>
+    <nav class="nav-tabs" aria-label="영역 이동">
+      <a class="nav-tab" href="./vocab.html">언어문자</a>
+      <a class="nav-tab active" href="./grammar.html">문법</a>
+      <a class="nav-tab" href="./listening.html">청해</a>
+      <a class="nav-tab" href="./reading.html">독해</a>
+    </nav>
   </header>
 
   <main>
@@ -118,6 +119,7 @@
   </main>
 
   <script>
+    // 실제 저장소의 다른 탭 파일명으로 맞추세요.
     const questions = [
       {
         meta: '타입 B · 12번',
@@ -163,21 +165,23 @@
         choicesEl.appendChild(btn);
       });
 
-      const disabled = questions.length <= 1;
-      document.getElementById('prev-btn').disabled = disabled;
-      document.getElementById('next-btn').disabled = disabled;
+      // 순환 대신 끝에서 멈추도록 처리
+      document.getElementById('prev-btn').disabled = current <= 0;
+      document.getElementById('next-btn').disabled = current >= questions.length - 1;
     }
 
     document.getElementById('prev-btn').addEventListener('click', () => {
-      if (questions.length <= 1) return;
-      current = (current - 1 + questions.length) % questions.length;
-      render();
+      if (current > 0) {
+        current -= 1;
+        render();
+      }
     });
 
     document.getElementById('next-btn').addEventListener('click', () => {
-      if (questions.length <= 1) return;
-      current = (current + 1) % questions.length;
-      render();
+      if (current < questions.length - 1) {
+        current += 1;
+        render();
+      }
     });
 
     render();
