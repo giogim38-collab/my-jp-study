@@ -3,533 +3,256 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>일본어 어휘 퀴즈</title>
+  <title>JLPT 문법</title>
   <style>
-    :root {
-      --bg: #f5f7fa;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --primary: #2563eb;
-      --primary-soft: #eff6ff;
-      --border: #e5e7eb;
-      --ok-bg: #ecfdf5;
-      --ok-border: #10b981;
-      --bad-bg: #fef2f2;
-      --bad-border: #ef4444;
-    }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
-      padding: 20px;
-      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans JP", sans-serif;
+      background: #f5f6f8;
+      color: #1f2937;
     }
-
-    .container {
-      max-width: 860px;
-      margin: 0 auto;
-    }
-
     header {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-
-    .meta {
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    .file-fallback {
-      display: none;
-      background: #fffbeb;
-      border: 1px solid #f59e0b;
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      font-size: 0.9rem;
-    }
-
-    .file-fallback.show { display: block; }
-
-    .question-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-    }
-
-    .q-header {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .q-text {
-      font-size: 1.08rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-      word-break: keep-all;
-    }
-
-    .choices {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 8px;
-    }
-
-    .choice-btn {
-      text-align: left;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text);
-      font-size: 0.98rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .choice-btn:hover {
-      border-color: var(--primary);
-      background: var(--primary-soft);
-    }
-
-    .choice-btn.selected {
-      border-color: var(--primary);
-      background: var(--primary);
-      color: #fff;
-      font-weight: 600;
-    }
-
-    /* 페이지네이션 */
-    .pagination {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      justify-content: center;
-      align-items: center;
-      margin: 20px 0;
-    }
-
-    .page-btn {
-      min-width: 38px;
-      height: 38px;
-      padding: 0 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #fff;
-      color: var(--text);
-      cursor: pointer;
-      font-size: 0.95rem;
-    }
-
-    .page-btn:hover:not(:disabled) {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
-
-    .page-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-      font-weight: 700;
-    }
-
-    .page-btn:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    /* 결과보기 액션 바 */
-    .actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      margin-bottom: 16px;
-    }
-
-    .result-btn, .reset-btn {
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
       padding: 12px 24px;
-      border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-    }
-
-    .result-btn {
-      background: #059669;
-      color: #fff;
-    }
-
-    .result-btn:hover { background: #047857; }
-
-    .reset-btn {
-      background: #e5e7eb;
-      color: #374151;
-    }
-
-    /* 드롭다운 피드백 패널 */
-    .feedback-panel {
-      overflow: hidden;
-      max-height: 0;
-      opacity: 0;
-      transition: max-height 0.45s ease, opacity 0.35s ease;
-    }
-
-    .feedback-panel.open {
-      max-height: 99999px;
-      opacity: 1;
-    }
-
-    .summary-box {
-      background: var(--card);
-      border: 2px solid var(--primary);
-      border-radius: 12px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
     }
-
-    .score-text {
-      font-size: 1.6rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-
-    .fb-item {
-      background: var(--card);
-      border-left: 5px solid var(--border);
-      border-top: 1px solid var(--border);
-      border-right: 1px solid var(--border);
-      border-bottom: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 10px;
-    }
-
-    .fb-item.correct {
-      border-left-color: var(--ok-border);
-      background: var(--ok-bg);
-    }
-
-    .fb-item.wrong {
-      border-left-color: var(--bad-border);
-      background: var(--bad-bg);
-    }
-
-    .fb-title {
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .fb-detail {
-      font-size: 0.94rem;
+    .brand { font-weight: 700; font-size: 16px; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-tab {
+      text-decoration: none;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
       color: #374151;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
     }
-
-    .fb-kanji {
-      margin-top: 6px;
-      font-size: 0.88rem;
-      color: var(--muted);
+    .nav-tab.active {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
     }
+    main { max-width: 800px; margin: 28px auto; padding: 0 16px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .meta { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
+    .passage {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px 18px;
+      font-size: 15px;
+      line-height: 1.85;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+    }
+    .question-box {
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 18px 20px;
+      font-size: 17px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      margin-bottom: 18px;
+    }
+    .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .choice {
+      width: 100%;
+      text-align: left;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 13px 16px;
+      font-size: 15px;
+      color: #111827;
+      cursor: pointer;
+    }
+    .choice:hover { background: #f9fafb; }
+    .choice.correct {
+      border-color: #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      font-weight: 600;
+    }
+    .choice.wrong {
+      border-color: #dc2626;
+      background: #fee2e2;
+      color: #7f1d1d;
+    }
+    .result {
+      font-size: 14px;
+      margin-bottom: 18px;
+      min-height: 20px;
+      font-weight: 600;
+    }
+    .result.ok { color: #15803d; }
+    .result.no { color: #b91c1c; }
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .status { font-size: 13px; color: #6b7280; }
+    .btn {
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #f9fafb; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>일본어 어휘 퀴즈</h1>
-        <div class="meta" id="statusMeta">문항 불러오는 중...</div>
+  <header>
+    <div class="brand">JLPT 문법</div>
+    <nav class="nav-tabs" aria-label="영역 이동">
+      <a class="nav-tab" href="./Quiz.html" target="_self">언어문자</a>
+      <a class="nav-tab active" href="./grammar.html" target="_self">문법</a>
+      <a class="nav-tab" href="./listening.html" target="_self">청해</a>
+      <a class="nav-tab" href="./reading.html" target="_self">독해</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="meta" id="meta"></div>
+      <div class="passage" id="passage" style="display:none;"></div>
+      <div class="question-box" id="question-box"></div>
+      <div class="choices" id="choices"></div>
+      <div class="result" id="result"></div>
+
+      <div class="footer-nav">
+        <button class="btn" id="prev-btn" type="button">이전</button>
+        <span class="status" id="status"></span>
+        <button class="btn" id="next-btn" type="button">다음</button>
       </div>
-      <div class="meta" id="progressMeta">선택: 0 / 0</div>
-    </header>
-
-    <div class="file-fallback" id="fileFallback">
-      로컬 파일 보안 정책으로 자동 로드가 차단되었습니다. 아래에서 JSON 파일을 선택해 주세요.<br />
-      <label>questions.json: <input type="file" id="qFileInput" accept=".json" /></label>
-      &nbsp;&nbsp;
-      <label>feedbacks.json: <input type="file" id="fFileInput" accept=".json" /></label>
-    </div>
-
-    <main id="quizContainer"></main>
-
-    <nav class="pagination" id="pagination" aria-label="페이지 이동"></nav>
-
-    <div class="actions">
-      <button type="button" class="result-btn" id="showResultBtn">결과보기</button>
-      <button type="button" class="reset-btn" id="resetBtn">선택 초기화</button>
-    </div>
-
-    <section class="feedback-panel" id="feedbackPanel" aria-live="polite">
-      <div class="summary-box" id="summaryBox"></div>
-      <div id="feedbackList"></div>
     </section>
-  </div>
+  </main>
 
   <script>
-    const PER_PAGE = 10;
-    const PAGE_JUMP = 10;
+    const passageText = `学生、[16] 教育という行為そのものに絶望的になることは多々あります。それは東大だろうが何だろうが変わりません。つくづく思うのは、若い人をまともに教育するのなら、まず人のことがわかるようにしなさいと、当たり前のことから [17] ということです。
+別に道徳教育を強化しろということではなく、それが学問の本質にかかわるからです。普通に人間がやっていることぐらい一応全部やってこないと、わかるようにはならないことが [18] 。
+「結婚したらどうなるんですか」ということに疑問が湧くのも無理はない。けれども、そんなこと説明しても意味がない。一度してみなさいよという話でしかない。それをしないで耳で聞いても駄目なのは [19] 。
+おそらく、きっかけは教育へのある種の閉塞感だったのでしょう。近年、学校での「ゆとり教育」とか「自然学習」といったものが盛んに唱えられるようになりました。こうした動きは、一見、これまで述べてきた「身体」なり「無意識」なり「自然」なりを意識させることに繋がるように思えるかもしれません。
+が、実際にはまったく意味がない。頭でっかちになっている。小学校で、必ず自然学習なんて言って申し訳程度に田舎に連れて行くけれども、ある種の骨抜きでしかない。
+私がかかわっている保育園が、毎年一回、契約している芋畑に芋掘りに行く。ある日、そこに行ったら、隣りに同じような芋畑があって、全部、葉っぱがしおれている。そこのお百姓さんに、「あれ、何ですか」と聞いたら、
+「お宅と同じで、幼稚園の芋掘り用の畑ですよ。」
+「だけど、全部、しおれているじゃないですか。どうしてですか。」
+「あそこの幼稚園用の芋は、子どもが引っ張ったらすぐに抜けるように最初から掘ってある。一遍、掘って埋め直してあるからしおれているんだよ。」
+[20] 。そこにあるのは自然ではなくて、人為的に用意された環境のみ。これではディズニーランドやテーマパークと同じことですから。
+(養老孟司『バカの壁』による)`;
 
-    let questions = [];
-    let feedbacks = {};
-    let currentPage = 1;
-    const userAnswers = {}; // key: getQuestionKey(q, idx) -> 1..4
+    const questions = [
+      { meta: '문제5 · 1번', text: 'たとえ相手がどういう人(         )と、正正堂堂と闘うつもりです。', choices: ['1. だろう', '2. あろう', '3. よう', '4. です'], answer: 1 },
+      { meta: '문제5 · 2번', text: 'リスクを負うこと(         )、新しい道を切り開くことはできないだろう。', choices: ['1. なくて', '2. なしに', '3. ないで', '4. ないと'], answer: 1 },
+      { meta: '문제5 · 3번', text: '圧力を加えれば、どんどん透明になり、ついにはほとんど見えなくなってしまうというようなものは見たこともないし、想像(         )。', choices: ['1. せずにはおかない', '2. せしめるほどだ', '3. だにとっている', '4. すらできない'], answer: 3 },
+      { meta: '문제5 · 4번', text: '大学生にもなって、そんな簡単なこともできない(         )、実に情けないことだ。', choices: ['1. わけに', '2. にすら', '3. とは', '4. ものの'], answer: 2 },
+      { meta: '문제5 · 5번', text: '初心者じゃ(         )、それくらいのことはわかるはずだ。', choices: ['1. ありながら', '2. ありそうに', '3. あるまいし', '4. あるほどに'], answer: 2 },
+      { meta: '문제5 · 6번', text: '都民の皆さんの協力(         )、ゴミ問題の解決は不可能だ。', choices: ['1. とおりに', '2. なくして', '3. ならでは', '4. に限らず'], answer: 1 },
+      { meta: '문제5 · 7번', text: '牧場で飲んだ牛乳は、しぼりたて(         )、さすがに濃厚でとてもおいしかった。', choices: ['1. とあって', '2. にあって', '3. として', '4. にして'], answer: 0 },
+      { meta: '문제5 · 8번', text: 'やっと梅雨が明けた(         )、今度は大型台風が接近中とのことだ。', choices: ['1. と思いきや', '2. といえども', '3. とばかりに', '4. というもので'], answer: 0 },
+      { meta: '문제5 · 9번', text: '中村さんは学校の先生をしていた(         )、今も人前で話すのがうまい。', choices: ['1. だけあって', '2. きっかけで', '3. にしては', '4. からには'], answer: 0 },
+      { meta: '문제5 · 10번', text: 'そこへ行かせてもらうと考えた(         )娘は嬉しくなった。', choices: ['1. ようで', '2. ためで', '3. だけで', '4. ばかりで'], answer: 2 },
+      { meta: '문제6 · 11번', text: '刑務所で火事があったが、(         ) (    *    ) (         ) (         )多くの人が亡くなった。', choices: ['1. にも', '2. 逃げられず', '3. 逃げよう', '4. 受刑者たちは'], answer: 2, order: '4-3-1-2' },
+      { meta: '문제6 · 12번', text: 'レコードが(         ) (         ) (    *    ) (         )彼は自分の作りたい音楽を作り続けた。', choices: ['1. 売れ', '2. まいが', '3. 売れようが', '4. 関係なく'], answer: 1, order: '3-1-2-4' },
+      { meta: '문제6 · 13번', text: '仕事優先で家庭を顧みなかった彼は、子供(         ) (         ) (    *    ) (         )始末だった。', choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され'], answer: 1, order: '1-4-2-3' },
+      { meta: '문제6 · 14번', text: '(         ) (         ) (    *    ) (         )うつ病の状態が良くなったり悪くなったりを繰り返しながら少しずつ回復していきます。', choices: ['1. 治療によって', '2. 段階で', '3. 回復に向かい', '4. つつある'], answer: 3, order: '1-3-4-2' },
+      { meta: '문제6 · 15번', text: '田中さん(         ) (         ) (    *    ) (         )しまう人だそうだ。', choices: ['1. 3日で使って', '2. ときたら', '3. 1か月の給料を', '4. ギャンブルが好きで'], answer: 2, order: '2-4-3-1' },
+      { meta: '문제7 · 16번', passage: true, text: '본문의 [16]에 들어갈 가장 알맞은 것을 고르세요.', choices: ['1. ひいては', '2. あるいは', '3. さほどは', '4. もしくは'], answer: 0 },
+      { meta: '문제7 · 17번', passage: true, text: '본문의 [17]에 들어갈 가장 알맞은 것을 고르세요.', choices: ['1. 教えずにおくものか', '2. 教えずにはおかない', '3. 教えていくべきだ', '4. 教えていくべきではない'], answer: 2 },
+      { meta: '문제7 · 18번', passage: true, text: '본문의 [18]에 들어갈 가장 알맞은 것을 고르세요.', choices: ['1. 物事を知らないにもほどがあります', '2. 山は多ければ多いほどいいです', '3. 物の数にも入りません', '4. 山ほどあります'], answer: 3 },
+      { meta: '문제7 · 19번', passage: true, text: '본문의 [19]에 들어갈 가장 알맞은 것을 고르세요.', choices: ['1. 言うくらいです', '2. 言うまでもありません', '3. 言うきらいがあります', '4. 言うものがあります'], answer: 1 },
+      { meta: '문제7 · 20번', passage: true, text: '본문의 [20]에 들어갈 가장 알맞은 것을 고르세요.', choices: ['1. これでは違反です', '2. それでは迷惑です', '3. これでは詐欺です', '4. それではお伺いします'], answer: 2 }
+    ];
 
-    const quizContainer = document.getElementById("quizContainer");
-    const paginationEl = document.getElementById("pagination");
-    const statusMeta = document.getElementById("statusMeta");
-    const progressMeta = document.getElementById("progressMeta");
-    const feedbackPanel = document.getElementById("feedbackPanel");
-    const summaryBox = document.getElementById("summaryBox");
-    const feedbackList = document.getElementById("feedbackList");
-    const fileFallback = document.getElementById("fileFallback");
+    let current = 0;
+    const selectedMap = {};
 
-    function getQuestionKey(q, idx) {
-      return q.code || `${q.set || "Q"}-${q.no || idx + 1}`;
-    }
+    function render() {
+      const q = questions[current];
+      document.getElementById('meta').textContent = q.meta;
 
-    function formatQuestionText(qText) {
-      return String(qText || "").replace(/__(.+?)__/g, "<mark>$1</mark>");
-    }
-
-    async function loadData() {
-      try {
-        const [qRes, fRes] = await Promise.all([
-          fetch("./questions.json"),
-          fetch("./feedbacks.json")
-        ]);
-        if (!qRes.ok) throw new Error("questions.json 로드 실패");
-        questions = await qRes.json();
-        if (fRes.ok) feedbacks = await fRes.json();
-        initQuiz();
-      } catch (err) {
-        statusMeta.textContent = "JSON 직접 선택 필요";
-        fileFallback.classList.add("show");
-      }
-    }
-
-    function initQuiz() {
-      currentPage = 1;
-      updateProgressMeta();
-      renderPage();
-      renderPagination();
-    }
-
-    function updateProgressMeta() {
-      const answeredCount = questions.reduce((acc, q, i) => {
-        const key = getQuestionKey(q, i);
-        return acc + (userAnswers[key] ? 1 : 0);
-      }, 0);
-      progressMeta.textContent = `선택: ${answeredCount} / ${questions.length}`;
-      const totalPages = Math.max(1, Math.ceil(questions.length / PER_PAGE));
-      statusMeta.textContent = `총 ${questions.length}문항 · ${currentPage} / ${totalPages} 페이지`;
-    }
-
-    function renderPage() {
-      const start = (currentPage - 1) * PER_PAGE;
-      const slice = questions.slice(start, start + PER_PAGE);
-
-      quizContainer.innerHTML = slice.map((q, offset) => {
-        const globalIdx = start + offset;
-        const key = getQuestionKey(q, globalIdx);
-        const selected = userAnswers[key];
-
-        const choicesHtml = (q.choices || []).map((choice, cIdx) => {
-          const choiceNum = cIdx + 1;
-          const isSelected = selected === choiceNum;
-          return `
-            <button
-              type="button"
-              class="choice-btn ${isSelected ? "selected" : ""}"
-              data-key="${key}"
-              data-choice="${choiceNum}"
-            >
-              ${choiceNum}. ${choice}
-            </button>
-          `;
-        }).join("");
-
-        return `
-          <article class="question-card">
-            <div class="q-header">
-              <span><strong>${globalIdx + 1}번</strong> (${key})</span>
-              <span>${selected ? `${selected}번 선택됨` : "미선택"}</span>
-            </div>
-            <div class="q-text">${formatQuestionText(q.q)}</div>
-            <div class="choices">${choicesHtml}</div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    function renderPagination() {
-      const totalPages = Math.max(1, Math.ceil(questions.length / PER_PAGE));
-      const buttons = [];
-
-      // 이전: 10페이지씩 뒤로
-      const prevTarget = Math.max(1, currentPage - PAGE_JUMP);
-      buttons.push(`
-        <button type="button" class="page-btn" data-page="${prevTarget}" ${currentPage <= 1 ? "disabled" : ""}>
-          이전
-        </button>
-      `);
-
-      for (let p = 1; p <= totalPages; p++) {
-        buttons.push(`
-          <button type="button" class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">
-            ${p}
-          </button>
-        `);
+      const passageEl = document.getElementById('passage');
+      if (q.passage) {
+        passageEl.style.display = 'block';
+        passageEl.textContent = passageText;
+      } else {
+        passageEl.style.display = 'none';
       }
 
-      // 이후: 10페이지씩 앞으로
-      const nextTarget = Math.min(totalPages, currentPage + PAGE_JUMP);
-      buttons.push(`
-        <button type="button" class="page-btn" data-page="${nextTarget}" ${currentPage >= totalPages ? "disabled" : ""}>
-          이후
-        </button>
-      `);
+      document.getElementById('question-box').textContent = q.text;
+      document.getElementById('status').textContent = `${current + 1} / ${questions.length}`;
 
-      paginationEl.innerHTML = buttons.join("");
-    }
+      const picked = selectedMap[current];
+      const choicesEl = document.getElementById('choices');
+      choicesEl.innerHTML = '';
 
-    // 선택 및 수정 처리
-    quizContainer.addEventListener("click", (e) => {
-      const btn = e.target.closest(".choice-btn");
-      if (!btn) return;
-
-      const key = btn.dataset.key;
-      const choiceNum = Number(btn.dataset.choice);
-      userAnswers[key] = choiceNum;
-
-      updateProgressMeta();
-      renderPage();
-    });
-
-    // 페이지 이동 처리
-    paginationEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".page-btn");
-      if (!btn || btn.disabled) return;
-
-      currentPage = Number(btn.dataset.page);
-      updateProgressMeta();
-      renderPage();
-      renderPagination();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    });
-
-    // 결과보기: 드롭다운 피드백 + 100점 만점 계산
-    document.getElementById("showResultBtn").addEventListener("click", () => {
-      if (!questions.length) return;
-
-      let correctCount = 0;
-      let answeredCount = 0;
-
-      const itemsHtml = questions.map((q, idx) => {
-        const key = getQuestionKey(q, idx);
-        const picked = userAnswers[key];
-        const ans = Number(q.ans);
-        if (picked) answeredCount++;
-        const isCorrect = picked === ans;
-        if (isCorrect) correctCount++;
-
-        const fbObj = feedbacks[key] || {};
-        const fbText = fbObj.feedback || q.feedback || "";
-        const kanjiMap = fbObj.choiceKanji;
-        const kanjiLine = kanjiMap
-          ? `한자 보기: ① ${kanjiMap["1"] || ""} / ② ${kanjiMap["2"] || ""} / ③ ${kanjiMap["3"] || ""} / ④ ${kanjiMap["4"] || ""}`
-          : "";
-
-        return `
-          <div class="fb-item ${isCorrect ? "correct" : "wrong"}">
-            <div class="fb-title">
-              ${idx + 1}번 (${key}) — ${isCorrect ? "정답" : "오답"}
-              (내 선택: ${picked ? `${picked}번` : "미선택"} / 정답: ${ans}번)
-            </div>
-            <div class="fb-detail">${fbText}</div>
-            ${kanjiLine ? `<div class="fb-kanji">${kanjiLine}</div>` : ""}
-          </div>
-        `;
-      }).join("");
-
-      const score100 = ((correctCount / questions.length) * 100).toFixed(1);
-      summaryBox.innerHTML = `
-        <div>
-          <div class="score-text">${score100}점 / 100점</div>
-          <div class="meta">정답 ${correctCount}문항 · 전체 ${questions.length}문항 · 응답 ${answeredCount}문항</div>
-        </div>
-      `;
-      feedbackList.innerHTML = itemsHtml;
-
-      feedbackPanel.classList.add("open");
-      feedbackPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-
-    // 초기화
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      Object.keys(userAnswers).forEach((k) => delete userAnswers[k]);
-      feedbackPanel.classList.remove("open");
-      updateProgressMeta();
-      renderPage();
-    });
-
-    // 파일 직접 업로드 폴백
-    function handleManualFiles() {
-      const qFile = document.getElementById("qFileInput").files[0];
-      const fFile = document.getElementById("fFileInput").files[0];
-      if (!qFile) return;
-
-      const readerQ = new FileReader();
-      readerQ.onload = () => {
-        questions = JSON.parse(readerQ.result);
-        if (fFile) {
-          const readerF = new FileReader();
-          readerF.onload = () => {
-            feedbacks = JSON.parse(readerF.result);
-            fileFallback.classList.remove("show");
-            initQuiz();
-          };
-          readerF.readAsText(fFile, "utf-8");
-        } else {
-          fileFallback.classList.remove("show");
-          initQuiz();
+      q.choices.forEach((label, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice';
+        if (picked !== undefined) {
+          if (idx === q.answer) btn.classList.add('correct');
+          else if (idx === picked) btn.classList.add('wrong');
         }
-      };
-      readerQ.readAsText(qFile, "utf-8");
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          selectedMap[current] = idx;
+          render();
+        });
+        choicesEl.appendChild(btn);
+      });
+
+      const resultEl = document.getElementById('result');
+      if (picked === undefined) {
+        resultEl.textContent = '';
+        resultEl.className = 'result';
+      } else if (picked === q.answer) {
+        resultEl.textContent = q.order ? `정답입니다! (배열: ${q.order})` : '정답입니다!';
+        resultEl.className = 'result ok';
+      } else {
+        resultEl.textContent = q.order
+          ? `오답입니다. 정답은 ${q.answer + 1}번 (배열: ${q.order})`
+          : `오답입니다. 정답은 ${q.answer + 1}번`;
+        resultEl.className = 'result no';
+      }
+
+      document.getElementById('prev-btn').disabled = current <= 0;
+      document.getElementById('next-btn').disabled = current >= questions.length - 1;
     }
 
-    document.getElementById("qFileInput").addEventListener("change", handleManualFiles);
-    document.getElementById("fFileInput").addEventListener("change", handleManualFiles);
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      if (current > 0) {
+        current -= 1;
+        render();
+      }
+    });
 
-    loadData();
+    document.getElementById('next-btn').addEventListener('click', () => {
+      if (current < questions.length - 1) {
+        current += 1;
+        render();
+      }
+    });
+
+    render();
   </script>
 </body>
 </html>
