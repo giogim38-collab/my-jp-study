@@ -106,7 +106,7 @@
       });
       if (picked) {
         const ok = picked === q.answer;
-        const fb = q.type === "b" ? (feedbacks[String(q.no)] || "") : "";
+        const fb = q.type === "b" ? (feedbacks[q.id] || "") : "";
         fEl.textContent = `${ok ? "정답" : `오답 (정답: ${q.answer}번)`}${fb ? `\n${fb}` : ""}`;
         fEl.style.display = "block";
       }
