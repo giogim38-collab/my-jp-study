@@ -20,14 +20,8 @@
       align-items: center;
       justify-content: space-between;
     }
-    .brand {
-      font-weight: 700;
-      font-size: 16px;
-    }
-    .nav-tabs {
-      display: flex;
-      gap: 8px;
-    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .nav-tabs { display: flex; gap: 8px; }
     .nav-tab {
       border: 1px solid #d1d5db;
       background: #ffffff;
@@ -42,11 +36,7 @@
       border-color: #2563eb;
       color: #ffffff;
     }
-    main {
-      max-width: 760px;
-      margin: 36px auto;
-      padding: 0 16px;
-    }
+    main { max-width: 760px; margin: 36px auto; padding: 0 16px; }
     .card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -54,15 +44,8 @@
       padding: 24px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
-    .meta {
-      font-size: 13px;
-      color: #6b7280;
-      margin-bottom: 10px;
-    }
-    .stem {
-      font-size: 18px;
-      margin-bottom: 14px;
-    }
+    .meta { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
+    .stem { font-size: 18px; margin-bottom: 14px; }
     .question-box {
       background: #f3f4f6;
       border: 1px solid #e5e7eb;
@@ -73,12 +56,7 @@
       white-space: pre-wrap;
       margin-bottom: 20px;
     }
-    .choices {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 22px;
-    }
+    .choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
     .choice {
       width: 100%;
       text-align: left;
@@ -90,18 +68,9 @@
       color: #111827;
       cursor: pointer;
     }
-    .choice:hover {
-      background: #f9fafb;
-    }
-    .choice.selected {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-    .footer-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+    .choice:hover { background: #f9fafb; }
+    .choice.selected { border-color: #2563eb; background: #eff6ff; }
+    .footer-nav { display: flex; justify-content: space-between; align-items: center; }
     .btn {
       border: 1px solid #d1d5db;
       background: #ffffff;
@@ -111,9 +80,7 @@
       font-size: 14px;
       cursor: pointer;
     }
-    .btn:hover {
-      background: #f9fafb;
-    }
+    .btn:hover { background: #f9fafb; }
   </style>
 </head>
 <body>
@@ -129,16 +96,11 @@
 
   <main>
     <section class="card">
-      <div class="meta" id="meta">타입 B · 13번 (13/20)</div>
-      <div class="stem" id="stem">仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。</div>
-      <div class="question-box" id="question-box">仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。</div>
+      <div class="meta" id="meta"></div>
+      <div class="stem" id="stem"></div>
+      <div class="question-box" id="question-box"></div>
 
-      <div class="choices" id="choices">
-        <button class="choice" type="button" data-idx="0">1. には</button>
-        <button class="choice" type="button" data-idx="1">2. 妻にも</button>
-        <button class="choice" type="button" data-idx="2">3. 去られる</button>
-        <button class="choice" type="button" data-idx="3">4. 無視され</button>
-      </div>
+      <div class="choices" id="choices"></div>
 
       <div class="footer-nav">
         <button class="btn" id="prev-btn" type="button">이전</button>
@@ -152,7 +114,9 @@
       {
         meta: '타입 B · 13번 (13/20)',
         stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
-        boxText: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
+        prefix: '仕事優先で家庭を顧みなかった彼は、子供',
+        suffix: '始末だった。',
+        starIndex: 1, // 0: 1번째, 1: 2번째, 2: 3번째, 3: 4번째
         choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
       }
     ];
@@ -160,11 +124,19 @@
     let current = 0;
     const selectedMap = {};
 
+    function formatTypeBBox(q) {
+      const starPos = typeof q.starIndex === 'number' ? q.starIndex : 1;
+      const slots = [0, 1, 2, 3].map((i) =>
+        i === starPos ? '(    *    )' : '(         )'
+      );
+      return `${q.prefix} ${slots.join(' ')}${q.suffix}`;
+    }
+
     function render() {
       const q = questions[current];
       document.getElementById('meta').textContent = q.meta;
       document.getElementById('stem').textContent = q.stem;
-      document.getElementById('question-box').textContent = q.boxText;
+      document.getElementById('question-box').textContent = formatTypeBBox(q);
 
       const choicesEl = document.getElementById('choices');
       choicesEl.innerHTML = '';
