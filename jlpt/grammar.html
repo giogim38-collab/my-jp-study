@@ -156,16 +156,30 @@
     }
     .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* 드롭다운 피드백 패널 */
+    /* 본페이지 숨김 전환 */
+    .quiz-section.hidden {
+      display: none;
+    }
+
+    /* 결과보기 드롭다운 새 화면 */
     .feedback-dropdown {
       max-height: 0;
       opacity: 0;
       overflow: hidden;
-      transition: max-height 0.4s ease, opacity 0.3s ease;
+      transform: translateY(-16px);
+      transition: max-height 0.45s ease, opacity 0.3s ease, transform 0.3s ease;
+      padding-top: 0;
+      padding-bottom: 0;
+      border-width: 0;
+      margin-bottom: 0;
     }
     .feedback-dropdown.open {
       max-height: 99999px;
       opacity: 1;
+      transform: translateY(0);
+      padding: 20px 24px;
+      border-width: 1px;
+      margin-bottom: 14px;
     }
     .score-banner {
       display: flex;
@@ -173,15 +187,31 @@
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
-      padding-bottom: 12px;
+      padding-bottom: 14px;
       border-bottom: 1px solid #e5e7eb;
       margin-bottom: 12px;
     }
     .score-main { font-size: 22px; font-weight: 700; color: #1d4ed8; }
-    .fb-item { padding: 12px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; line-height: 1.6; }
+    .fb-item { padding: 14px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; line-height: 1.65; }
     .fb-item:last-child { border-bottom: 0; }
+    .fb-prompt { color: #111827; margin: 6px 0; }
+    .fb-explain {
+      color: #374151;
+      background: #f9fafb;
+      border-left: 3px solid #2563eb;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 6px;
+    }
     .ok { color: #15803d; font-weight: 700; }
     .no { color: #b91c1c; font-weight: 700; }
+    .fb-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e5e7eb;
+    }
   </style>
 </head>
 <body>
@@ -196,7 +226,8 @@
   </header>
 
   <main>
-    <section class="card">
+    <!-- 본페이지 (문제 풀이 영역) -->
+    <section class="card quiz-section" id="quiz-section">
       <div class="passage" id="passage" style="display:none;"></div>
       <div id="questions-container"></div>
 
@@ -211,12 +242,19 @@
       <nav class="pager" id="pager" aria-label="페이지 이동"></nav>
     </section>
 
+    <!-- 결과보기 드롭다운 화면 -->
     <section class="card feedback-dropdown" id="feedback-dropdown" aria-live="polite">
       <div class="score-banner">
-        <div class="score-main" id="score-text">0점 / 100점</div>
-        <div class="status" id="score-detail"></div>
+        <div>
+          <div class="score-main" id="score-text">0점 / 100점</div>
+          <div class="status" id="score-detail"></div>
+        </div>
+        <button class="btn" id="close-fb-top-btn" type="button">닫기</button>
       </div>
       <div id="feedback-list"></div>
+      <div class="fb-footer">
+        <button class="btn primary" id="close-fb-bottom-btn" type="button">닫기 (문제로 돌아가기)</button>
+      </div>
     </section>
   </main>
 
@@ -355,11 +393,6 @@
         `페이지 ${currentPage + 1} / ${totalPages} · 전체 ${questions.length}문항 (응답 ${answeredCount}문항)`;
 
       renderPager(totalPages);
-
-      const panel = document.getElementById('feedback-dropdown');
-      if (panel.classList.contains('open')) {
-        renderFeedback();
-      }
     }
 
     function renderPager(totalPages) {
@@ -405,8 +438,8 @@
               <span class="${isOk ? 'ok' : 'no'}">${isOk ? '정답' : '오답'}</span>
               (내 선택: ${pickedLabel} / 정답: ${answerLabel}${orderInfo})
             </div>
-            <div>${q.text}</div>
-            ${fbText ? `<div style="color:#374151;margin-top:4px;">해설: ${fbText}</div>` : ''}
+            <div class="fb-prompt">${q.text}</div>
+            ${fbText ? `<div class="fb-explain"><strong>해설:</strong> ${fbText}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -415,6 +448,19 @@
       document.getElementById('score-text').textContent = `${score100}점 / 100점 (현재 페이지)`;
       document.getElementById('score-detail').textContent = `정답 ${correct} / ${pageItems.length} (응답 ${answered}문항)`;
       document.getElementById('feedback-list').innerHTML = html || '<div class="fb-item">표시할 문항이 없습니다.</div>';
+    }
+
+    function openFeedback() {
+      renderFeedback();
+      document.getElementById('quiz-section').classList.add('hidden');
+      document.getElementById('feedback-dropdown').classList.add('open');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeFeedback() {
+      document.getElementById('feedback-dropdown').classList.remove('open');
+      document.getElementById('quiz-section').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     document.getElementById('questions-container').addEventListener('click', (e) => {
@@ -432,21 +478,13 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    document.getElementById('result-btn').addEventListener('click', () => {
-      const panel = document.getElementById('feedback-dropdown');
-      const isOpen = panel.classList.contains('open');
-      if (!isOpen) {
-        renderFeedback();
-        panel.classList.add('open');
-        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        panel.classList.remove('open');
-      }
-    });
+    document.getElementById('result-btn').addEventListener('click', openFeedback);
+    document.getElementById('close-fb-top-btn').addEventListener('click', closeFeedback);
+    document.getElementById('close-fb-bottom-btn').addEventListener('click', closeFeedback);
 
     document.getElementById('clear-btn').addEventListener('click', () => {
       Object.keys(selectedMap).forEach(k => delete selectedMap[k]);
-      document.getElementById('feedback-dropdown').classList.remove('open');
+      closeFeedback();
       render();
     });
 
