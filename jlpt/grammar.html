@@ -80,7 +80,8 @@
       font-size: 14px;
       cursor: pointer;
     }
-    .btn:hover { background: #f9fafb; }
+    .btn:hover:not(:disabled) { background: #f9fafb; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -112,14 +113,26 @@
   <script>
     const questions = [
       {
+        meta: '타입 B · 12번 (12/20)',
+        stem: '例文1 (*)',
+        text: 'ここに文 (         ) (         ) (    *    ) (         )終わる。',
+        choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
+      },
+      {
         meta: '타입 B · 13번 (13/20)',
         stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
         text: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
         choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
+      },
+      {
+        meta: '타입 B · 14번 (14/20)',
+        stem: '例文3 (*)',
+        text: 'ここに文 (    *    ) (         ) (         ) (         )終わる。',
+        choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
       }
     ];
 
-    let current = 0;
+    let current = 1;
     const selectedMap = {};
 
     function render() {
@@ -141,14 +154,20 @@
         });
         choicesEl.appendChild(btn);
       });
+
+      const disabled = questions.length <= 1;
+      document.getElementById('prev-btn').disabled = disabled;
+      document.getElementById('next-btn').disabled = disabled;
     }
 
     document.getElementById('prev-btn').addEventListener('click', () => {
+      if (questions.length <= 1) return;
       current = (current - 1 + questions.length) % questions.length;
       render();
     });
 
     document.getElementById('next-btn').addEventListener('click', () => {
+      if (questions.length <= 1) return;
       current = (current + 1) % questions.length;
       render();
     });
