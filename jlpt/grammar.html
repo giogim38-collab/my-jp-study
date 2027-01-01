@@ -1,428 +1,143 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JLPT 문법</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans JP", sans-serif;
-      background: #f5f6f8;
-      color: #1f2937;
-    }
-    header {
-      background: #ffffff;
-      border-bottom: 1px solid #e5e7eb;
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .brand { font-weight: 700; font-size: 16px; }
-    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .nav-tab {
-      text-decoration: none;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      color: #374151;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 13px;
-    }
-    .nav-tab.active {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-    }
-    main { max-width: 860px; margin: 24px auto 48px; padding: 0 16px; }
-    .card {
-      background: #ffffff;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 20px 24px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-      margin-bottom: 14px;
-    }
-    .q-item {
-      border-top: 1px solid #e5e7eb;
-      padding: 16px 0;
-    }
-    .q-item:first-child { border-top: 0; padding-top: 4px; }
-    .meta {
-      font-size: 13px;
-      color: #6b7280;
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .passage {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 16px 18px;
-      font-size: 15px;
-      line-height: 1.85;
-      white-space: pre-wrap;
-      margin-bottom: 16px;
-    }
-    .question-box {
-      background: #f3f4f6;
-      border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 14px 18px;
-      font-size: 16px;
-      line-height: 1.75;
-      white-space: pre-wrap;
-      margin-bottom: 12px;
-    }
-    .choices { display: flex; flex-direction: column; gap: 8px; }
-    .choice {
-      width: 100%;
-      text-align: left;
-      background: #ffffff;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 15px;
-      color: #111827;
-      cursor: pointer;
-    }
-    .choice:hover { background: #f9fafb; }
-    .choice.selected {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #1e3a8a;
-      font-weight: 600;
-    }
-    .toolbar-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-top: 14px;
-    }
-    .status { font-size: 13px; color: #6b7280; }
-    .btn {
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      color: #374151;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .btn:hover:not(:disabled) { background: #f9fafb; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn.primary {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .pager {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 18px;
-    }
-    .page-btn {
-      min-width: 36px;
-      height: 36px;
-      padding: 0 10px;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      color: #374151;
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .page-btn.active {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-      font-weight: 700;
-    }
-    .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* 드롭다운 피드백 패널 */
-    .feedback-dropdown {
-      max-height: 0;
-      opacity: 0;
-      overflow: hidden;
-      transition: max-height 0.4s ease, opacity 0.3s ease;
-    }
-    .feedback-dropdown.open {
-      max-height: 99999px;
-      opacity: 1;
-    }
-    .score-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #e5e7eb;
-      margin-bottom: 12px;
-    }
-    .score-main { font-size: 22px; font-weight: 700; color: #1d4ed8; }
-    .fb-item { padding: 12px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; line-height: 1.6; }
-    .fb-item:last-child { border-bottom: 0; }
-    .ok { color: #15803d; font-weight: 700; }
-    .no { color: #b91c1c; font-weight: 700; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>일본어 퀴즈 · 문법</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #18181b;
+    --muted: #52525b;
+    --border: #d4d4d8;
+    --accent: #1d4ed8;
+    --danger: #d92d20;
+    --ok: #15803d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans KR", "Yu Gothic UI", sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
+  header { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; max-width: 980px; margin: 0 auto 10px; }
+  header h1 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+  .top-tabs { display: inline-flex; gap: 3px; padding: 2px; border-radius: 7px; background: #eef1f5; border: 1px solid var(--border); }
+  .top-tab { padding: 4px 9px; font-size: 0.78rem; font-weight: 600; text-decoration: none; color: var(--muted); border-radius: 5px; white-space: nowrap; }
+  .top-tab.active { background: var(--text); color: #fff; }
+  .card { max-width: 980px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .passage { background: #f8fafc; border-left: 4px solid var(--accent); padding: 12px; border-radius: 6px; margin: 10px 0 14px; white-space: pre-line; line-height: 1.75; }
+  .choices button { display: block; width: 100%; text-align: left; margin: 7px 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; cursor: pointer; font-size: 0.95rem; }
+  .feedback { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: #f4f4f5; font-size: 0.92rem; line-height: 1.5; }
+  .controls { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .controls button { padding: 7px 12px; border: 1px solid var(--border); border-radius: 7px; background: #fff; cursor: pointer; font-weight: 600; }
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">JLPT 문법</div>
-    <nav class="nav-tabs" aria-label="영역 이동">
-      <a class="nav-tab" href="./Quiz.html" target="_self">언어문자</a>
-      <a class="nav-tab active" href="./grammar.html" target="_self">문법</a>
-      <a class="nav-tab" href="./listening.html" target="_self">청해</a>
-      <a class="nav-tab" href="./reading.html" target="_self">독해</a>
-    </nav>
-  </header>
+<header>
+  <h1>일본어 퀴즈 · 문법</h1>
+  <nav class="top-tabs" aria-label="영역 전환">
+    <a class="top-tab" href="./Quiz.html">언어문자</a>
+    <a class="top-tab active" href="./grammar.html">문법</a>
+    <a class="top-tab" href="./listening.html">청해</a>
+    <a class="top-tab" href="./reading.html">독해</a>
+  </nav>
+</header>
+<main class="card">
+  <div id="meta" style="font-size:0.85rem;color:var(--muted);"></div>
+  <div id="passage" class="passage" hidden></div>
+  <h2 id="question" style="font-size:1.05rem;margin:10px 0 12px;line-height:1.5;"></h2>
+  <div id="choices" class="choices"></div>
+  <div id="feedback" class="feedback" hidden></div>
+  <div class="controls">
+    <button type="button" id="prevBtn">이전</button>
+    <button type="button" id="nextBtn">다음</button>
+    <button type="button" id="resetBtn">오답 기록 초기화</button>
+  </div>
+</main>
+<script>
+const PREFIX = 'jp_quiz_grammar_';
+const DATA_URL = './data/grammar_questions.json';
+let items = [];
+let idx = Number(localStorage.getItem(PREFIX + 'idx') || 0);
+let wrongIds = JSON.parse(localStorage.getItem(PREFIX + 'wrong') || '[]');
 
-  <main>
-    <section class="card">
-      <div class="passage" id="passage" style="display:none;"></div>
-      <div id="questions-container"></div>
+function formatBlanks(text) {
+  return String(text || '')
+    .replace(/＿+\s*★\s*＿+/g, '(    *     )')
+    .replace(/\(\s*\*\s*\)/g, '(    *     )')
+    .replace(/（\s*）/g, '(        )')
+    .replace(/\(\s*\)/g, '(        )');
+}
 
-      <div class="toolbar-bottom">
-        <span class="status" id="status">데이터 불러오는 중...</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn" id="clear-btn" type="button">선택 초기화</button>
-          <button class="btn primary" id="result-btn" type="button">결과보기</button>
-        </div>
-      </div>
+function getPassageForCurrent(q, currentIdx) {
+  if (q && q.passage) return q.passage;
+  const isTypeCStart = q && (q.type === 'c' || q.id === 'g_1-16');
+  const prevItem = currentIdx > 0 ? items[currentIdx - 1] : null;
+  const prevWasBeforeC = prevItem && prevItem.type !== 'c' && prevItem.id !== 'g_1-16';
+  if (isTypeCStart && (currentIdx === 0 || prevWasBeforeC)) {
+    const owner = items.find(it => it && it.passage);
+    return owner ? owner.passage : '';
+  }
+  return '';
+}
 
-      <nav class="pager" id="pager" aria-label="페이지 이동"></nav>
-    </section>
+async function init() {
+  const res = await fetch(DATA_URL, { cache: 'no-store' });
+  const raw = await res.json();
+  items = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.questions) ? raw.questions : []);
+  render();
+}
 
-    <section class="card feedback-dropdown" id="feedback-dropdown" aria-live="polite">
-      <div class="score-banner">
-        <div class="score-main" id="score-text">0점 / 100점</div>
-        <div class="status" id="score-detail"></div>
-      </div>
-      <div id="feedback-list"></div>
-    </section>
-  </main>
+function render() {
+  if (!Array.isArray(items) || !items.length) {
+    document.getElementById('question').textContent = '등록된 문제가 없습니다.';
+    return;
+  }
+  idx = Math.max(0, Math.min(idx, items.length - 1));
+  localStorage.setItem(PREFIX + 'idx', String(idx));
+  const q = items[idx];
 
-  <script>
-    const PAGE_SIZE = 10;
-    const PAGE_JUMP = 10;
+  document.getElementById('meta').textContent = `${idx + 1} / ${items.length} · 오답 ${wrongIds.length}개`;
 
-    let questions = [];
-    let feedbacks = {};
-    let currentPage = 0;
-    const selectedMap = {}; // key: question id or index -> 0-based choice index
+  const passageEl = document.getElementById('passage');
+  const passageText = getPassageForCurrent(q, idx);
+  if (passageText) {
+    passageEl.hidden = false;
+    passageEl.textContent = formatBlanks(passageText);
+  } else {
+    passageEl.hidden = true;
+    passageEl.textContent = '';
+  }
 
-    function getQKey(q, idx) {
-      return q.id || `q_${idx}`;
-    }
+  const promptText = q.prompt || (q.passage ? `본문의 [${q.no ?? idx + 1}]에 들어갈 가장 알맞은 것을 고르세요.` : '');
+  document.getElementById('question').textContent = formatBlanks(promptText);
 
-    function normalizeAnswerIndex(ans) {
-      const n = Number(ans);
-      if (n >= 1 && n <= 4) return n - 1; // JSON은 1~4 기준
-      return 0;
-    }
+  const box = document.getElementById('choices');
+  const fb = document.getElementById('feedback');
+  box.innerHTML = '';
+  fb.hidden = true;
 
-    function normalizeQuestions(raw) {
-      const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.questions) ? raw.questions : []);
-      return list.map((q, idx) => ({
-        id: q.id || `g_${idx + 1}`,
-        type: q.type || '',
-        no: q.no ?? (idx + 1),
-        code: q.code || '',
-        passage: q.passage || '',
-        text: q.prompt || q.text || (q.passage ? `본문의 [${q.no ?? idx + 1}]에 들어갈 가장 알맞은 것을 고르세요.` : ''),
-        choices: Array.isArray(q.choices) ? q.choices : [],
-        answerIdx: normalizeAnswerIndex(q.answer),
-        order: Array.isArray(q.order) ? q.order.join('-') : (q.order || '')
-      }));
-    }
-
-    function normalizeFeedbacks(raw) {
-      if (!raw || typeof raw !== 'object') return {};
-      if (raw.feedbacks && typeof raw.feedbacks === 'object') return raw.feedbacks;
-      return raw;
-    }
-
-    async function fetchFirstJson(urls) {
-      for (const url of urls) {
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          if (res.ok) return await res.json();
-        } catch (_) {}
+  (q.choices || []).forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = `${i + 1}. ${formatBlanks(c)}`;
+    btn.onclick = () => {
+      const answerIdx = (typeof q.answer === 'number' && q.answer >= 1 && q.answer <= 4) ? q.answer - 1 : q.answer;
+      const ok = i === answerIdx;
+      if (!ok && q.id && !wrongIds.includes(q.id)) {
+        wrongIds.push(q.id);
+        localStorage.setItem(PREFIX + 'wrong', JSON.stringify(wrongIds));
       }
-      return null;
-    }
+      fb.hidden = false;
+      fb.textContent = (ok ? '정답: ' : '오답: ') + (q.explanation || '');
+      document.getElementById('meta').textContent = `${idx + 1} / ${items.length} · 오답 ${wrongIds.length}개`;
+    };
+    box.appendChild(btn);
+  });
+}
 
-    async function loadData() {
-      const [qData, fbData] = await Promise.all([
-        fetchFirstJson(['./data/grammar_questions.json', './data/questions.json']),
-        fetchFirstJson(['./data/grammar_feedbacks.json'])
-      ]);
-
-      if (qData) {
-        questions = normalizeQuestions(qData);
-      }
-      if (fbData) {
-        feedbacks = normalizeFeedbacks(fbData);
-      }
-
-      currentPage = 0;
-      render();
-    }
-
-    function getTotalPages() {
-      return Math.max(1, Math.ceil(questions.length / PAGE_SIZE));
-    }
-
-    function render() {
-      const totalPages = getTotalPages();
-      const start = currentPage * PAGE_SIZE;
-      const pageItems = questions.slice(start, start + PAGE_SIZE);
-
-      const passageItem = pageItems.find(q => q.passage);
-      const passageEl = document.getElementById('passage');
-      if (passageItem) {
-        passageEl.style.display = 'block';
-        passageEl.textContent = passageItem.passage;
-      } else {
-        passageEl.style.display = 'none';
-      }
-
-      const container = document.getElementById('questions-container');
-      if (pageItems.length === 0) {
-        container.innerHTML = '<div class="q-item">./data/grammar_questions.json 또는 ./data/questions.json을 불러오지 못했습니다.</div>';
-      } else {
-        container.innerHTML = pageItems.map((q, offset) => {
-          const gIdx = start + offset;
-          const key = getQKey(q, gIdx);
-          const picked = selectedMap[key];
-
-          const choicesHtml = q.choices.map((label, cIdx) => {
-            const activeClass = picked === cIdx ? ' selected' : '';
-            const text = /^\d+\.\s*/.test(label) ? label : `${cIdx + 1}. ${label}`;
-            return `<button type="button" class="choice${activeClass}" data-key="${key}" data-c="${cIdx}">${text}</button>`;
-          }).join('');
-
-          return `
-            <article class="q-item">
-              <div class="meta">
-                <span>${q.id} · ${q.no}번${q.code ? ` (${q.code})` : ''}</span>
-                <span>${picked !== undefined ? `선택: ${picked + 1}번` : '미선택'}</span>
-              </div>
-              <div class="question-box">${q.text}</div>
-              <div class="choices">${choicesHtml}</div>
-            </article>
-          `;
-        }).join('');
-      }
-
-      const answeredCount = questions.filter((q, idx) => selectedMap[getQKey(q, idx)] !== undefined).length;
-      document.getElementById('status').textContent =
-        `페이지 ${currentPage + 1} / ${totalPages} · 전체 ${questions.length}문항 (응답 ${answeredCount}문항)`;
-
-      renderPager(totalPages);
-    }
-
-    function renderPager(totalPages) {
-      const pager = document.getElementById('pager');
-      const parts = [];
-
-      const prevTarget = Math.max(0, currentPage - PAGE_JUMP);
-      parts.push(`<button type="button" class="page-btn" data-page="${prevTarget}" ${currentPage === 0 ? 'disabled' : ''}>이전</button>`);
-
-      for (let p = 0; p < totalPages; p++) {
-        const active = p === currentPage ? ' active' : '';
-        parts.push(`<button type="button" class="page-btn${active}" data-page="${p}">${p + 1}</button>`);
-      }
-
-      const nextTarget = Math.min(totalPages - 1, currentPage + PAGE_JUMP);
-      parts.push(`<button type="button" class="page-btn" data-page="${nextTarget}" ${currentPage >= totalPages - 1 ? 'disabled' : ''}>이후</button>`);
-
-      pager.innerHTML = parts.join('');
-    }
-
-    function renderFeedback() {
-      let correct = 0;
-      let answered = 0;
-
-      const html = questions.map((q, idx) => {
-        const key = getQKey(q, idx);
-        const picked = selectedMap[key];
-        if (picked !== undefined) answered += 1;
-        const isOk = picked === q.answerIdx;
-        if (isOk) correct += 1;
-
-        const fbText = feedbacks[q.id] || feedbacks[key] || '';
-        const orderInfo = q.order ? ` · 배열: ${q.order}` : '';
-        const pickedLabel = picked !== undefined ? `${picked + 1}번` : '미선택';
-        const answerLabel = `${q.answerIdx + 1}번`;
-
-        return `
-          <div class="fb-item">
-            <div>
-              <strong>${q.id} (${q.no}번)</strong> ·
-              <span class="${isOk ? 'ok' : 'no'}">${isOk ? '정답' : '오답'}</span>
-              (내 선택: ${pickedLabel} / 정답: ${answerLabel}${orderInfo})
-            </div>
-            <div>${q.text}</div>
-            ${fbText ? `<div style="color:#374151;margin-top:4px;">해설: ${fbText}</div>` : ''}
-          </div>
-        `;
-      }).join('');
-
-      const score100 = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
-      document.getElementById('score-text').textContent = `${score100}점 / 100점`;
-      document.getElementById('score-detail').textContent = `정답 ${correct} / ${questions.length} (응답 ${answered}문항)`;
-      document.getElementById('feedback-list').innerHTML = html;
-    }
-
-    document.getElementById('questions-container').addEventListener('click', (e) => {
-      const btn = e.target.closest('.choice');
-      if (!btn) return;
-      selectedMap[btn.dataset.key] = Number(btn.dataset.c);
-      render();
-    });
-
-    document.getElementById('pager').addEventListener('click', (e) => {
-      const btn = e.target.closest('.page-btn');
-      if (!btn || btn.disabled) return;
-      currentPage = Number(btn.dataset.page);
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    document.getElementById('result-btn').addEventListener('click', () => {
-      const panel = document.getElementById('feedback-dropdown');
-      const isOpen = panel.classList.contains('open');
-      if (!isOpen) {
-        renderFeedback();
-        panel.classList.add('open');
-        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } else {
-        panel.classList.remove('open');
-      }
-    });
-
-    document.getElementById('clear-btn').addEventListener('click', () => {
-      Object.keys(selectedMap).forEach(k => delete selectedMap[k]);
-      document.getElementById('feedback-dropdown').classList.remove('open');
-      render();
-    });
-
-    loadData();
-  </script>
+document.getElementById('prevBtn').onclick = () => { idx -= 1; render(); };
+document.getElementById('nextBtn').onclick = () => { idx += 1; render(); };
+document.getElementById('resetBtn').onclick = () => { wrongIds = []; localStorage.setItem(PREFIX + 'wrong', '[]'); render(); };
+init().catch(() => { document.getElementById('question').textContent = DATA_URL + ' 불러오기 실패'; });
+</script>
 </body>
 </html>
