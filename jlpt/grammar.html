@@ -114,9 +114,7 @@
       {
         meta: '타입 B · 13번 (13/20)',
         stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
-        prefix: '仕事優先で家庭を顧みなかった彼は、子供',
-        suffix: '始末だった。',
-        starIndex: 1, // 0: 1번째, 1: 2번째, 2: 3번째, 3: 4번째
+        text: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
         choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
       }
     ];
@@ -124,19 +122,11 @@
     let current = 0;
     const selectedMap = {};
 
-    function formatTypeBBox(q) {
-      const starPos = typeof q.starIndex === 'number' ? q.starIndex : 1;
-      const slots = [0, 1, 2, 3].map((i) =>
-        i === starPos ? '(    *    )' : '(         )'
-      );
-      return `${q.prefix} ${slots.join(' ')}${q.suffix}`;
-    }
-
     function render() {
       const q = questions[current];
       document.getElementById('meta').textContent = q.meta;
       document.getElementById('stem').textContent = q.stem;
-      document.getElementById('question-box').textContent = formatTypeBBox(q);
+      document.getElementById('question-box').textContent = q.text;
 
       const choicesEl = document.getElementById('choices');
       choicesEl.innerHTML = '';
