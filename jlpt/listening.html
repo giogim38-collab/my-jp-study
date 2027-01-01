@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>일본어 퀴즈 - 청해</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --border: #e5e7eb;
+      --ok: #15803d;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 18px auto;
+      padding: 0 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-size: 1.05rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .menu-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: #e5e7eb;
+      padding: 3px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .menu-tab {
+      text-decoration: none;
+      color: #374151;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      line-height: 1.2;
+      transition: background 0.15s, color 0.15s;
+    }
+    .menu-tab:hover { background: #f3f4f6; }
+    .menu-tab.active {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+    .passage {
+      background: #f9fafb;
+      border-left: 3px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      line-height: 1.75;
+      font-size: 0.98rem;
+    }
+    .question {
+      font-size: 1.12rem;
+      font-weight: 600;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .choices {
+      display: grid;
+      gap: 8px;
+    }
+    .choice-btn {
+      text-align: left;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.98rem;
+    }
+    .choice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .choice-btn.correct { border-color: var(--ok); background: #f0fdf4; color: var(--ok); font-weight: 700; }
+    .choice-btn.wrong { border-color: var(--bad); background: #fef2f2; color: var(--bad); }
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #f3f4f6;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      display: none;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      gap: 8px;
+    }
+    button.btn-sub {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.btn-primary {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">일본어 퀴즈 · 청해</div>
+      <nav class="menu-tabs" aria-label="퀴즈 메뉴">
+        <a class="menu-tab" href="Quiz.html">언어문자</a>
+      <a class="menu-tab" href="grammar.html">문법</a>
+      <a class="menu-tab active" href="listening.html">청해</a>
+      <a class="menu-tab" href="reading.html">독해</a>
+      </nav>
+    </div>
+
+    <div class="card">
+      <div class="meta">
+        <span id="qCode">-</span>
+        <span id="scoreText">정답 0 / 0</span>
+      </div>
+      
+      <div id="qText" class="question">불러오는 중...</div>
+      <div id="choices" class="choices"></div>
+      <div id="feedback" class="feedback"></div>
+      <div class="actions">
+        <div>
+          <button class="btn-sub" type="button" onclick="prevQ()">이전</button>
+          <button class="btn-sub" type="button" onclick="nextQ()">다음</button>
+          <button id="btnSpeak" class="btn-sub" type="button" onclick="speakCurrent()">🔊 음성 재생</button>
+        </div>
+        <button class="btn-primary" type="button" onclick="resetScore()">기록 초기화</button>
+      </div>
+      <div class="note">데이터 파일: <code>data/listening_questions.json</code>, <code>data/listening_feedbacks.json</code> (메뉴별 독립 운용)</div>
+    </div>
+  </div>
+
+  <script>
+    const MODE = "listening";
+    const Q_URL = "data/listening_questions.json";
+    const F_URL = "data/listening_feedbacks.json";
+    const STORAGE_KEY = "jp_quiz_state_" + MODE;
+
+    let questions = [];
+    let feedbacks = {};
+    let idx = 0;
+    let answered = {};
+
+    function formatQ(text) {
+      return String(text || "").replace(/__(.+?)__/g, "<mark>$1</mark>");
+    }
+
+    function speakCurrent() {
+      const item = questions[idx];
+      if (!item || !item.audioText || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(item.audioText);
+      u.lang = "ja-JP";
+      window.speechSynthesis.speak(u);
+    }
+
+    function updateScore() {
+      const total = Object.keys(answered).length;
+      const ok = Object.values(answered).filter(v => v.isCorrect).length;
+      document.getElementById("scoreText").textContent = `정답 ${ok} / ${total}`;
+    }
+
+    function render() {
+      const item = questions[idx];
+      if (!item) return;
+      document.getElementById("qCode").textContent = `${item.code || ""} (${idx + 1} / ${questions.length})`;
+      document.getElementById("qText").innerHTML = formatQ(item.q);
+
+      const passageEl = document.getElementById("passageBox");
+      if (passageEl) {
+        if (item.passage) {
+          passageEl.style.display = "block";
+          passageEl.textContent = item.passage;
+        } else {
+          passageEl.style.display = "none";
+        }
+      }
+
+      const choicesEl = document.getElementById("choices");
+      choicesEl.innerHTML = "";
+      const prev = answered[item.code];
+
+      (item.choices || []).forEach((ch, i) => {
+        const num = i + 1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = `${num}. ${ch}`;
+        if (prev) {
+          if (num === item.ans) btn.classList.add("correct");
+          else if (num === prev.picked && !prev.isCorrect) btn.classList.add("wrong");
+        }
+        btn.onclick = () => pick(num);
+        choicesEl.appendChild(btn);
+      });
+
+      const fbEl = document.getElementById("feedback");
+      if (prev) {
+        const fbObj = feedbacks[item.code] || {};
+        const fbText = fbObj.feedback || item.feedback || "";
+        fbEl.style.display = "block";
+        fbEl.innerHTML = `<strong>${prev.isCorrect ? "정답" : "오답"}</strong> (정답: ${item.ans}번)<br>${fbText}`;
+      } else {
+        fbEl.style.display = "none";
+      }
+      updateScore();
+    }
+
+    function pick(num) {
+      const item = questions[idx];
+      if (!item) return;
+      answered[item.code] = { picked: num, isCorrect: num === item.ans };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ idx, answered }));
+      render();
+    }
+
+    function prevQ() {
+      if (idx > 0) { idx--; render(); }
+    }
+    function nextQ() {
+      if (idx < questions.length - 1) { idx++; render(); }
+    }
+    function resetScore() {
+      answered = {};
+      idx = 0;
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+    }
+
+    async function init() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && saved.answered) answered = saved.answered;
+        if (saved && typeof saved.idx === "number") idx = saved.idx;
+
+        const [qRes, fRes] = await Promise.all([
+          fetch(Q_URL),
+          fetch(F_URL).catch(() => null)
+        ]);
+        questions = await qRes.json();
+        if (fRes && fRes.ok) feedbacks = await fRes.json();
+        if (idx >= questions.length) idx = 0;
+        render();
+      } catch (e) {
+        document.getElementById("qText").textContent = "데이터를 불러오지 못했습니다. 로컬 서버 또는 GitHub Pages로 열어주세요.";
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
