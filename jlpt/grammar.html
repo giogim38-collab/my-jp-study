@@ -70,7 +70,13 @@
     }
     .choice:hover { background: #f9fafb; }
     .choice.selected { border-color: #2563eb; background: #eff6ff; }
-    .footer-nav { display: flex; justify-content: space-between; align-items: center; }
+    .footer-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .status { font-size: 13px; color: #6b7280; }
     .btn {
       border: 1px solid #d1d5db;
       background: #ffffff;
@@ -105,6 +111,7 @@
 
       <div class="footer-nav">
         <button class="btn" id="prev-btn" type="button">이전</button>
+        <span class="status" id="status"></span>
         <button class="btn" id="next-btn" type="button">다음</button>
       </div>
     </section>
@@ -113,19 +120,19 @@
   <script>
     const questions = [
       {
-        meta: '타입 B · 12번 (12/20)',
+        meta: '타입 B · 12번',
         stem: '例文1 (*)',
         text: 'ここに文 (         ) (         ) (    *    ) (         )終わる。',
         choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
       },
       {
-        meta: '타입 B · 13번 (13/20)',
+        meta: '타입 B · 13번',
         stem: '仕事優先で家庭を顧みなかった彼は、子供 (*) 始末だった。',
         text: '仕事優先で家庭を顧みなかった彼は、子供 (         ) (    *    ) (          ) (         )始末だった。',
         choices: ['1. には', '2. 妻にも', '3. 去られる', '4. 無視され']
       },
       {
-        meta: '타입 B · 14번 (14/20)',
+        meta: '타입 B · 14번',
         stem: '例文3 (*)',
         text: 'ここに文 (    *    ) (         ) (         ) (         )終わる。',
         choices: ['1. 보기1', '2. 보기2', '3. 보기3', '4. 보기4']
@@ -140,6 +147,7 @@
       document.getElementById('meta').textContent = q.meta;
       document.getElementById('stem').textContent = q.stem;
       document.getElementById('question-box').textContent = q.text;
+      document.getElementById('status').textContent = `${current + 1} / ${questions.length}`;
 
       const choicesEl = document.getElementById('choices');
       choicesEl.innerHTML = '';
