@@ -14,32 +14,53 @@
     .passage { white-space: pre-wrap; background: #f8fafc; border: 1px solid #d9dfe7; border-radius: 8px; padding: 14px; margin-bottom: 14px; line-height: 1.7; }
     .prompt { font-size: 19px; line-height: 1.6; margin: 12px 0 12px; }
 
-    .paren-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
+    .paren-wrap {
       margin: 14px 0 18px;
       padding: 14px;
       background: #fafbfd;
       border: 1px solid #d9dfe7;
       border-radius: 10px;
+    }
+    .paren-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 15px;
-      white-space: pre-wrap;
+      font-size: 14px;
     }
     .paren-slot {
-      padding: 6px 8px;
-      border-radius: 6px;
+      min-width: 0;
+      padding: 10px 6px;
+      border-radius: 8px;
       border: 1px solid #cbd5e1;
       background: #fff;
       cursor: pointer;
-      white-space: pre;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .paren-slot.star-slot {
+      border-color: #94a3b8;
+      font-weight: 700;
     }
     .paren-slot.filled {
       border-color: #1f5eff;
       background: #eef3ff;
       font-weight: 600;
+    }
+    .paren-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 8px;
+    }
+    .clear-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
     }
 
     .choices { display: grid; gap: 8px; }
@@ -65,7 +86,12 @@
       <div id="meta"></div>
       <div id="passage" class="passage" style="display:none;"></div>
       <div id="prompt" class="prompt"></div>
-      <div id="paren-row" class="paren-row" style="display:none;"></div>
+      <div id="paren-wrap" class="paren-wrap" style="display:none;">
+        <div id="paren-row" class="paren-row"></div>
+        <div class="paren-actions">
+          <button type="button" class="clear-btn" id="clear-slots">칸 비우기</button>
+        </div>
+      </div>
       <div id="choices" class="choices"></div>
       <div id="feedback" class="feedback"></div>
       <div class="nav">
@@ -90,48 +116,51 @@
     function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
     async function load() {
-      const [qRes, fRes] = await Promise.all([
-        fetch("./data/grammar_questions.json"),
-        fetch("./data/grammar_feedbacks.json")
-      ]);
-      const qData = await qRes.json();
-      const fData = await fRes.json();
-      questions = qData.questions || [];
-      feedbacks = fData.feedbacks || {};
-      if (state.index >= questions.length) state.index = 0;
-      render();
+      try {
+        const [qRes, fRes] = await Promise.all([
+          fetch("./data/grammar_questions.json"),
+          fetch("./data/grammar_feedbacks.json")
+        ]);
+        const qData = await qRes.json();
+        const fData = await fRes.json();
+        questions = qData.questions || [];
+        feedbacks = fData.feedbacks || {};
+        if (state.index >= questions.length) state.index = 0;
+        render();
+      } catch (err) {
+        document.getElementById("meta").textContent = "문법 데이터를 불러오지 못했습니다.";
+      }
     }
 
-    function formatParenSlot(text, width) {
-      const inner = ` ${text} `;
-      if (inner.length >= width) return `(${inner})`;
-      const pad = width - inner.length;
-      const left = Math.floor(pad / 2);
-      const right = pad - left;
-      return `(${" ".repeat(left)}${inner}${" ".repeat(right)})`;
+    function formatParenSlot(text, isStar, isFilled) {
+      if (isFilled) return `( ${text} )`;
+      if (isStar) return "(      *      )";
+      return "(              )";
     }
 
     function renderParenRow(q) {
+      const wrap = document.getElementById("paren-wrap");
       const row = document.getElementById("paren-row");
       if (q.type !== "b") {
-        row.style.display = "none";
+        wrap.style.display = "none";
         row.innerHTML = "";
         return;
       }
-      row.style.display = "flex";
+      wrap.style.display = "block";
       row.innerHTML = "";
 
       const starIdx = Math.max(0, Math.min(3, (q.answer || 1) - 1));
       const order = state.orders[q.id] || [];
-      const widths = [18, 20, 18, 18];
 
       for (let i = 0; i < 4; i++) {
         const num = order[i];
-        const label = num ? `${num}. ${q.choices[num - 1]}` : (i === starIdx ? "*" : "");
+        const label = num ? `${num}. ${q.choices[num - 1]}` : "";
+        const isStar = i === starIdx;
         const slot = document.createElement("button");
         slot.type = "button";
-        slot.className = "paren-slot" + (num ? " filled" : "");
-        slot.textContent = formatParenSlot(label, widths[i]);
+        slot.className = "paren-slot" + (isStar ? " star-slot" : "") + (num ? " filled" : "");
+        slot.textContent = formatParenSlot(label, isStar, Boolean(num));
+        slot.title = num ? "클릭하면 이 칸을 비웁니다" : (isStar ? "별표 위치" : `${i + 1}번째 칸`);
         slot.onclick = () => {
           const next = [...(state.orders[q.id] || [])];
           next[i] = null;
@@ -155,7 +184,7 @@
 
       const promptText = q.prompt || "";
       document.getElementById("prompt").textContent =
-        q.type === "b" ? promptText.replace(/[_＿\s]*★[_＿\s]*/g, " ( * ) ") : promptText;
+        q.type === "b" ? promptText.replace(/[_＿\s]*★[_＿\s]*/g, " (      *      ) ") : promptText;
 
       renderParenRow(q);
 
@@ -208,6 +237,14 @@
       }
     }
 
+    document.getElementById("clear-slots").onclick = () => {
+      const q = questions[state.index];
+      if (!q) return;
+      state.orders[q.id] = [];
+      state.answers[q.id] = null;
+      save();
+      render();
+    };
     document.getElementById("prev").onclick = () => { if (state.index > 0) { state.index--; save(); render(); } };
     document.getElementById("next").onclick = () => { if (state.index < questions.length - 1) { state.index++; save(); render(); } };
     load();
