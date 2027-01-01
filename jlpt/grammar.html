@@ -13,10 +13,56 @@
     .card { background: #fff; border: 1px solid #d9dfe7; border-radius: 12px; padding: 20px; }
     .passage { white-space: pre-wrap; background: #f8fafc; border: 1px solid #d9dfe7; border-radius: 8px; padding: 14px; margin-bottom: 14px; line-height: 1.7; }
     .prompt { font-size: 19px; line-height: 1.6; margin: 12px 0 16px; }
+
+    /* B타입 별표 + 4칸 밑줄 슬롯 */
+    .order-slots {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px;
+      padding: 14px;
+      background: #fafbfd;
+      border: 1px solid #d9dfe7;
+      border-radius: 10px;
+    }
+    .slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 62px;
+      justify-content: flex-end;
+    }
+    .slot-star {
+      font-size: 15px;
+      line-height: 1;
+      color: #1f5eff;
+      font-weight: 700;
+      height: 16px;
+    }
+    .slot-line {
+      width: 100%;
+      min-height: 36px;
+      border-bottom: 2px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 6px;
+      font-size: 15px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .slot-line.filled {
+      background: #eef3ff;
+      border-bottom-color: #1f5eff;
+      border-radius: 6px 6px 0 0;
+      font-weight: 600;
+    }
+
     .choices { display: grid; gap: 8px; }
     .choice { text-align: left; padding: 11px 14px; border: 1px solid #d9dfe7; border-radius: 8px; background: #fff; cursor: pointer; font-size: 15px; }
     .choice.selected { border-color: #1f5eff; background: #eef3ff; }
-    .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #eef3ff; display: none; white-space: pre-wrap; }
+    .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #eef3ff; display: none; white-space: pre-wrap; line-height: 1.6; }
     .nav { display: flex; justify-content: space-between; margin-top: 16px; }
     button.nav-btn { padding: 8px 14px; border: 1px solid #d9dfe7; border-radius: 8px; background: #fff; cursor: pointer; }
   </style>
@@ -36,6 +82,7 @@
       <div id="meta"></div>
       <div id="passage" class="passage" style="display:none;"></div>
       <div id="prompt" class="prompt"></div>
+      <div id="order-slots" class="order-slots" style="display:none;"></div>
       <div id="choices" class="choices"></div>
       <div id="feedback" class="feedback"></div>
       <div class="nav">
@@ -49,9 +96,13 @@
     const state = (() => {
       try {
         const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-        return { index: s.index ?? 0, answers: s.answers ?? {} };
+        return {
+          index: s.index ?? 0,
+          answers: s.answers ?? {},
+          orders: s.orders ?? {}
+        };
       } catch {
-        return { index: 0, answers: {} };
+        return { index: 0, answers: {}, orders: {} };
       }
     })();
     let questions = [];
@@ -74,10 +125,53 @@
       render();
     }
 
+    function renderOrderSlots(q) {
+      const slotsEl = document.getElementById("order-slots");
+      if (q.type !== "b") {
+        slotsEl.style.display = "none";
+        slotsEl.innerHTML = "";
+        return;
+      }
+      slotsEl.style.display = "grid";
+      slotsEl.innerHTML = "";
+
+      const starSlotIndex = Math.max(0, (q.answer || 1) - 1);
+      const currentOrder = state.orders[q.id] || [];
+
+      for (let i = 0; i < 4; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+
+        const star = document.createElement("div");
+        star.className = "slot-star";
+        star.textContent = i === starSlotIndex ? "★" : "";
+
+        const line = document.createElement("div");
+        const pickedChoiceNum = currentOrder[i];
+        const choiceText = pickedChoiceNum ? q.choices[pickedChoiceNum - 1] : "";
+        line.className = "slot-line" + (pickedChoiceNum ? " filled" : "");
+        line.textContent = pickedChoiceNum ? `${pickedChoiceNum}. ${choiceText}` : "";
+        line.title = "클릭하면 이 칸을 비웁니다";
+        line.onclick = () => {
+          const nextOrder = [...(state.orders[q.id] || [])];
+          nextOrder[i] = null;
+          state.orders[q.id] = nextOrder;
+          state.answers[q.id] = nextOrder[starSlotIndex] || null;
+          save();
+          render();
+        };
+
+        slot.appendChild(star);
+        slot.appendChild(line);
+        slotsEl.appendChild(slot);
+      }
+    }
+
     function render() {
       const q = questions[state.index];
       if (!q) return;
       document.getElementById("meta").textContent = `타입 ${q.type.toUpperCase()} · ${q.no}번 (${state.index + 1}/${questions.length})`;
+
       const pEl = document.getElementById("passage");
       if (q.passage) {
         pEl.textContent = q.passage;
@@ -85,29 +179,59 @@
       } else {
         pEl.style.display = "none";
       }
+
       document.getElementById("prompt").textContent = q.prompt || "";
+      renderOrderSlots(q);
+
       const cEl = document.getElementById("choices");
       const fEl = document.getElementById("feedback");
       cEl.innerHTML = "";
       fEl.style.display = "none";
+
       const picked = state.answers[q.id];
+      const currentOrder = state.orders[q.id] || [];
+      const starSlotIndex = Math.max(0, (q.answer || 1) - 1);
+
       (q.choices || []).forEach((c, idx) => {
         const num = idx + 1;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "choice" + (picked === num ? " selected" : "");
+        const isSelected = q.type === "b" ? currentOrder.includes(num) : picked === num;
+        btn.className = "choice" + (isSelected ? " selected" : "");
         btn.textContent = `${num}. ${c}`;
         btn.onclick = () => {
-          state.answers[q.id] = num;
+          if (q.type === "b") {
+            const nextOrder = [...(state.orders[q.id] || [])];
+            const existingIdx = nextOrder.indexOf(num);
+            if (existingIdx !== -1) {
+              nextOrder[existingIdx] = null;
+            } else {
+              const emptyIdx = [0, 1, 2, 3].find((i) => !nextOrder[i]);
+              if (emptyIdx !== undefined) nextOrder[emptyIdx] = num;
+            }
+            state.orders[q.id] = nextOrder;
+            state.answers[q.id] = nextOrder[starSlotIndex] || null;
+          } else {
+            state.answers[q.id] = num;
+          }
           save();
           render();
         };
         cEl.appendChild(btn);
       });
-      if (picked) {
+
+      if (q.type === "b") {
+        const filledCount = currentOrder.filter(Boolean).length;
+        if (filledCount === 4) {
+          const isExactOrder = Array.isArray(q.order) && q.order.every((v, i) => currentOrder[i] === v);
+          const fb = feedbacks[q.id] || "";
+          const ansText = Array.isArray(q.order) ? q.order.join(" ") : String(q.answer);
+          fEl.textContent = `${isExactOrder ? "정답" : `오답 (정답 순서: ${ansText})`}${fb ? `\n${fb}` : ""}`;
+          fEl.style.display = "block";
+        }
+      } else if (picked) {
         const ok = picked === q.answer;
-        const fb = q.type === "b" ? (feedbacks[q.id] || "") : "";
-        fEl.textContent = `${ok ? "정답" : `오답 (정답: ${q.answer}번)`}${fb ? `\n${fb}` : ""}`;
+        fEl.textContent = ok ? "정답" : `오답 (정답: ${q.answer}번)`;
         fEl.style.display = "block";
       }
     }
