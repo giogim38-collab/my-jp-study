@@ -189,7 +189,7 @@
     <div class="brand">JLPT 문법</div>
     <nav class="nav-tabs" aria-label="영역 이동">
       <a class="nav-tab" href="./Quiz.html" target="_self">언어문자</a>
-      <a class="nav-tab active" href="./grammar.html" target="_self">문법</a>
+      <a class="nav-tab active" href="./grammar_2.html" target="_self">문법</a>
       <a class="nav-tab" href="./listening.html" target="_self">청해</a>
       <a class="nav-tab" href="./reading.html" target="_self">독해</a>
     </nav>
@@ -229,8 +229,12 @@
     let currentPage = 0;
     const selectedMap = {}; // key: question id or index -> 0-based choice index
 
+    function normalizeKey(k) {
+      return String(k || '').trim().normalize('NFKC');
+    }
+
     function getQKey(q, idx) {
-      return q.id || `q_${idx}`;
+      return normalizeKey(q.id) || `q_${idx}`;
     }
 
     function normalizeAnswerIndex(ans) {
@@ -242,7 +246,7 @@
     function normalizeQuestions(raw) {
       const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.questions) ? raw.questions : []);
       return list.map((q, idx) => ({
-        id: q.id || `g_${idx + 1}`,
+        id: normalizeKey(q.id) || `g_${idx + 1}`,
         type: q.type || '',
         no: q.no ?? (idx + 1),
         code: q.code || '',
@@ -256,8 +260,12 @@
 
     function normalizeFeedbacks(raw) {
       if (!raw || typeof raw !== 'object') return {};
-      if (raw.feedbacks && typeof raw.feedbacks === 'object') return raw.feedbacks;
-      return raw;
+      const src = (raw.feedbacks && typeof raw.feedbacks === 'object') ? raw.feedbacks : raw;
+      const map = {};
+      Object.entries(src).forEach(([k, v]) => {
+        map[normalizeKey(k)] = v;
+      });
+      return map;
     }
 
     async function fetchFirstJson(urls) {
@@ -291,10 +299,14 @@
       return Math.max(1, Math.ceil(questions.length / PAGE_SIZE));
     }
 
+    function getCurrentPageItems() {
+      const start = currentPage * PAGE_SIZE;
+      return { start, items: questions.slice(start, start + PAGE_SIZE) };
+    }
+
     function render() {
       const totalPages = getTotalPages();
-      const start = currentPage * PAGE_SIZE;
-      const pageItems = questions.slice(start, start + PAGE_SIZE);
+      const { start, items: pageItems } = getCurrentPageItems();
 
       // 상단 고정 passage 영역은 사용하지 않음
       const passageEl = document.getElementById('passage');
@@ -343,6 +355,11 @@
         `페이지 ${currentPage + 1} / ${totalPages} · 전체 ${questions.length}문항 (응답 ${answeredCount}문항)`;
 
       renderPager(totalPages);
+
+      const panel = document.getElementById('feedback-dropdown');
+      if (panel.classList.contains('open')) {
+        renderFeedback();
+      }
     }
 
     function renderPager(totalPages) {
@@ -364,11 +381,13 @@
     }
 
     function renderFeedback() {
+      const { start, items: pageItems } = getCurrentPageItems();
       let correct = 0;
       let answered = 0;
 
-      const html = questions.map((q, idx) => {
-        const key = getQKey(q, idx);
+      const html = pageItems.map((q, offset) => {
+        const gIdx = start + offset;
+        const key = getQKey(q, gIdx);
         const picked = selectedMap[key];
         if (picked !== undefined) answered += 1;
         const isOk = picked === q.answerIdx;
@@ -392,10 +411,10 @@
         `;
       }).join('');
 
-      const score100 = questions.length > 0 ? Math.round((correct / questions.length) * 100) : 0;
-      document.getElementById('score-text').textContent = `${score100}점 / 100점`;
-      document.getElementById('score-detail').textContent = `정답 ${correct} / ${questions.length} (응답 ${answered}문항)`;
-      document.getElementById('feedback-list').innerHTML = html;
+      const score100 = pageItems.length > 0 ? Math.round((correct / pageItems.length) * 100) : 0;
+      document.getElementById('score-text').textContent = `${score100}점 / 100점 (현재 페이지)`;
+      document.getElementById('score-detail').textContent = `정답 ${correct} / ${pageItems.length} (응답 ${answered}문항)`;
+      document.getElementById('feedback-list').innerHTML = html || '<div class="fb-item">표시할 문항이 없습니다.</div>';
     }
 
     document.getElementById('questions-container').addEventListener('click', (e) => {
