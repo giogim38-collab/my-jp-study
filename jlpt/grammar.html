@@ -71,9 +71,7 @@
       margin-top: 16px;
       margin-bottom: 12px;
     }
-    .passage:first-child {
-      margin-top: 0;
-    }
+    .passage:first-child { margin-top: 0; }
     .question-box {
       background: #f3f4f6;
       border: 1px solid #e5e7eb;
@@ -156,12 +154,8 @@
     }
     .page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* 본페이지 숨김 전환 */
-    .quiz-section.hidden {
-      display: none;
-    }
+    .quiz-section.hidden { display: none; }
 
-    /* 결과보기 드롭다운 새 화면 */
     .feedback-dropdown {
       max-height: 0;
       opacity: 0;
@@ -194,13 +188,18 @@
     .score-main { font-size: 22px; font-weight: 700; color: #1d4ed8; }
     .fb-item { padding: 14px 0; border-bottom: 1px solid #f3f4f6; font-size: 14px; line-height: 1.65; }
     .fb-item:last-child { border-bottom: 0; }
-    .fb-prompt { color: #111827; margin: 6px 0; }
     .fb-explain {
-      color: #374151;
+      color: #111827;
       background: #f9fafb;
       border-left: 3px solid #2563eb;
-      padding: 8px 12px;
+      padding: 10px 12px;
       border-radius: 4px;
+      margin-top: 8px;
+      white-space: pre-wrap;
+    }
+    .fb-missing {
+      color: #9ca3af;
+      font-style: italic;
       margin-top: 6px;
     }
     .ok { color: #15803d; font-weight: 700; }
@@ -226,7 +225,6 @@
   </header>
 
   <main>
-    <!-- 본페이지 (문제 풀이 영역) -->
     <section class="card quiz-section" id="quiz-section">
       <div class="passage" id="passage" style="display:none;"></div>
       <div id="questions-container"></div>
@@ -242,7 +240,6 @@
       <nav class="pager" id="pager" aria-label="페이지 이동"></nav>
     </section>
 
-    <!-- 결과보기 드롭다운 화면 -->
     <section class="card feedback-dropdown" id="feedback-dropdown" aria-live="polite">
       <div class="score-banner">
         <div>
@@ -264,8 +261,9 @@
 
     let questions = [];
     let feedbacks = {};
+    let loadedFeedbackSource = '';
     let currentPage = 0;
-    const selectedMap = {}; // key: question id or index -> 0-based choice index
+    const selectedMap = {};
 
     function normalizeKey(k) {
       return String(k || '').trim().normalize('NFKC');
@@ -277,7 +275,7 @@
 
     function normalizeAnswerIndex(ans) {
       const n = Number(ans);
-      if (n >= 1 && n <= 4) return n - 1; // JSON은 1~4 기준
+      if (n >= 1 && n <= 4) return n - 1;
       return 0;
     }
 
@@ -310,23 +308,28 @@
       for (const url of urls) {
         try {
           const res = await fetch(url, { cache: 'no-store' });
-          if (res.ok) return await res.json();
+          if (res.ok) return { url, data: await res.json() };
         } catch (_) {}
       }
       return null;
     }
 
     async function loadData() {
-      const [qData, fbData] = await Promise.all([
+      const [qRes, fbRes] = await Promise.all([
         fetchFirstJson(['./data/grammar_questions.json', './data/questions.json']),
-        fetchFirstJson(['./data/grammar_feedbacks.json'])
+        fetchFirstJson([
+          './data/grammar_feedbacks.json',
+          './jlpt/data/grammar_feedbacks.json',
+          '../data/grammar_feedbacks.json'
+        ])
       ]);
 
-      if (qData) {
-        questions = normalizeQuestions(qData);
+      if (qRes) {
+        questions = normalizeQuestions(qRes.data);
       }
-      if (fbData) {
-        feedbacks = normalizeFeedbacks(fbData);
+      if (fbRes) {
+        feedbacks = normalizeFeedbacks(fbRes.data);
+        loadedFeedbackSource = fbRes.url;
       }
 
       currentPage = 0;
@@ -346,7 +349,6 @@
       const totalPages = getTotalPages();
       const { start, items: pageItems } = getCurrentPageItems();
 
-      // 상단 고정 passage 영역은 사용하지 않음
       const passageEl = document.getElementById('passage');
       passageEl.style.display = 'none';
 
@@ -361,7 +363,6 @@
           const key = getQKey(q, gIdx);
           const picked = selectedMap[key];
 
-          // c타입이 시작되는 첫 문항 바로 위에만 본문 1회 삽입
           let passageHtml = '';
           if (q.type === 'c' && q.passage && !shownCPassage) {
             shownCPassage = true;
@@ -427,7 +428,6 @@
         if (isOk) correct += 1;
 
         const fbText = feedbacks[q.id] || feedbacks[key] || '';
-        const orderInfo = q.order ? ` · 배열: ${q.order}` : '';
         const pickedLabel = picked !== undefined ? `${picked + 1}번` : '미선택';
         const answerLabel = `${q.answerIdx + 1}번`;
 
@@ -436,17 +436,22 @@
             <div>
               <strong>${q.id} (${q.no}번)</strong> ·
               <span class="${isOk ? 'ok' : 'no'}">${isOk ? '정답' : '오답'}</span>
-              (내 선택: ${pickedLabel} / 정답: ${answerLabel}${orderInfo})
+              (내 선택: ${pickedLabel} / 정답: ${answerLabel})
             </div>
-            <div class="fb-prompt">${q.text}</div>
-            ${fbText ? `<div class="fb-explain"><strong>해설:</strong> ${fbText}</div>` : ''}
+            ${
+              fbText
+                ? `<div class="fb-explain">${fbText}</div>`
+                : `<div class="fb-missing">grammar_feedbacks.json에 ${q.id} 해설이 없습니다.</div>`
+            }
           </div>
         `;
       }).join('');
 
       const score100 = pageItems.length > 0 ? Math.round((correct / pageItems.length) * 100) : 0;
+      const fbCount = Object.keys(feedbacks).length;
       document.getElementById('score-text').textContent = `${score100}점 / 100점 (현재 페이지)`;
-      document.getElementById('score-detail').textContent = `정답 ${correct} / ${pageItems.length} (응답 ${answered}문항)`;
+      document.getElementById('score-detail').textContent =
+        `정답 ${correct} / ${pageItems.length} · 피드백 로드: ${fbCount}건${loadedFeedbackSource ? ` (${loadedFeedbackSource})` : ' (미로드)'}`;
       document.getElementById('feedback-list').innerHTML = html || '<div class="fb-item">표시할 문항이 없습니다.</div>';
     }
 
