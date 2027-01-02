@@ -38,24 +38,52 @@
       border-color: #2563eb;
       color: #ffffff;
     }
-    main { max-width: 860px; margin: 24px auto 48px; padding: 0 16px; }
+    main { max-width: 1280px; margin: 18px auto 40px; padding: 0 16px; }
     .card {
       background: #ffffff;
       border: 1px solid #e5e7eb;
       border-radius: 12px;
-      padding: 20px 24px;
+      padding: 16px 20px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
       margin-bottom: 14px;
     }
-    .q-item {
-      border-top: 1px solid #e5e7eb;
-      padding: 16px 0;
+
+    /* 2열 레이아웃: 스크롤 최소화 */
+    .questions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
-    .q-item:first-child { border-top: 0; padding-top: 4px; }
+    .passage-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      margin-top: 12px;
+    }
+    .passage-split .passage {
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      margin: 0;
+    }
+    .passage-questions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .q-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fcfcfd;
+    }
     .meta {
-      font-size: 13px;
+      font-size: 12px;
       color: #6b7280;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       display: flex;
       justify-content: space-between;
       gap: 8px;
@@ -64,33 +92,38 @@
       background: #f9fafb;
       border: 1px solid #e5e7eb;
       border-radius: 10px;
-      padding: 16px 18px;
-      font-size: 15px;
-      line-height: 1.85;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.75;
       white-space: pre-wrap;
-      margin-top: 16px;
-      margin-bottom: 12px;
+      margin-top: 12px;
+      margin-bottom: 10px;
     }
     .passage:first-child { margin-top: 0; }
     .question-box {
       background: #f3f4f6;
       border: 1px solid #e5e7eb;
-      border-radius: 10px;
-      padding: 14px 18px;
-      font-size: 16px;
-      line-height: 1.75;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14.5px;
+      line-height: 1.55;
       white-space: pre-wrap;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
-    .choices { display: flex; flex-direction: column; gap: 8px; }
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
     .choice {
       width: 100%;
       text-align: left;
       background: #ffffff;
       border: 1px solid #d1d5db;
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 15px;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      line-height: 1.35;
       color: #111827;
       cursor: pointer;
     }
@@ -101,6 +134,23 @@
       color: #1e3a8a;
       font-weight: 600;
     }
+
+    @media (max-width: 900px) {
+      .questions-grid,
+      .passage-split {
+        grid-template-columns: 1fr;
+      }
+      .passage-split .passage {
+        position: static;
+        max-height: 260px;
+      }
+    }
+    @media (max-width: 560px) {
+      .choices {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .toolbar-bottom {
       display: flex;
       justify-content: space-between;
@@ -133,7 +183,7 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
-      margin-top: 18px;
+      margin-top: 14px;
     }
     .page-btn {
       min-width: 36px;
@@ -348,6 +398,27 @@
       return { start, items: questions.slice(start, start + PAGE_SIZE) };
     }
 
+    function renderQuestionCard(q, gIdx) {
+      const key = getQKey(q, gIdx);
+      const picked = selectedMap[key];
+      const choicesHtml = q.choices.map((label, cIdx) => {
+        const activeClass = picked === cIdx ? ' selected' : '';
+        const text = /^\d+\.\s*/.test(label) ? label : `${cIdx + 1}. ${label}`;
+        return `<button type="button" class="choice${activeClass}" data-key="${key}" data-c="${cIdx}">${text}</button>`;
+      }).join('');
+
+      return `
+        <article class="q-item">
+          <div class="meta">
+            <span>${q.id} · ${q.no}번${q.code ? ` (${q.code})` : ''}</span>
+            <span>${picked !== undefined ? `선택: ${picked + 1}번` : '미선택'}</span>
+          </div>
+          <div class="question-box">${q.text}</div>
+          <div class="choices">${choicesHtml}</div>
+        </article>
+      `;
+    }
+
     function render() {
       const totalPages = getTotalPages();
       const { start, items: pageItems } = getCurrentPageItems();
@@ -359,37 +430,40 @@
       if (pageItems.length === 0) {
         container.innerHTML = '<div class="q-item">./data/grammar_questions.json 또는 ./data/questions.json을 불러오지 못했습니다.</div>';
       } else {
-        let shownCPassage = false;
+        const normalItems = [];
+        const passageGroups = [];
+        const passageMap = new Map();
 
-        container.innerHTML = pageItems.map((q, offset) => {
+        pageItems.forEach((q, offset) => {
           const gIdx = start + offset;
-          const key = getQKey(q, gIdx);
-          const picked = selectedMap[key];
-
-          let passageHtml = '';
-          if (q.type === 'c' && q.passage && !shownCPassage) {
-            shownCPassage = true;
-            passageHtml = `<div class="passage">${q.passage}</div>`;
+          if (q.type === 'c' && q.passage) {
+            const pKey = q.passage;
+            if (!passageMap.has(pKey)) {
+              const group = { passage: q.passage, entries: [] };
+              passageMap.set(pKey, group);
+              passageGroups.push(group);
+            }
+            passageMap.get(pKey).entries.push({ q, gIdx });
+          } else {
+            normalItems.push({ q, gIdx });
           }
+        });
 
-          const choicesHtml = q.choices.map((label, cIdx) => {
-            const activeClass = picked === cIdx ? ' selected' : '';
-            const text = /^\d+\.\s*/.test(label) ? label : `${cIdx + 1}. ${label}`;
-            return `<button type="button" class="choice${activeClass}" data-key="${key}" data-c="${cIdx}">${text}</button>`;
-          }).join('');
-
-          return `
-            ${passageHtml}
-            <article class="q-item">
-              <div class="meta">
-                <span>${q.id} · ${q.no}번${q.code ? ` (${q.code})` : ''}</span>
-                <span>${picked !== undefined ? `선택: ${picked + 1}번` : '미선택'}</span>
+        let html = '';
+        if (normalItems.length > 0) {
+          html += `<div class="questions-grid">${normalItems.map(({ q, gIdx }) => renderQuestionCard(q, gIdx)).join('')}</div>`;
+        }
+        passageGroups.forEach((grp) => {
+          html += `
+            <div class="passage-split">
+              <div class="passage">${grp.passage}</div>
+              <div class="passage-questions">
+                ${grp.entries.map(({ q, gIdx }) => renderQuestionCard(q, gIdx)).join('')}
               </div>
-              <div class="question-box">${q.text}</div>
-              <div class="choices">${choicesHtml}</div>
-            </article>
+            </div>
           `;
-        }).join('');
+        });
+        container.innerHTML = html;
       }
 
       const answeredCount = questions.filter((q, idx) => selectedMap[getQKey(q, idx)] !== undefined).length;
