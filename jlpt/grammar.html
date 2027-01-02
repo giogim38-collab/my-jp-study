@@ -440,15 +440,16 @@
         if (normalItems.length > 0) {
           html += `<div class="questions-grid">${normalItems.map(({ q, gIdx }) => renderQuestionCard(q, gIdx)).join('')}</div>`;
         }
-        passageGroups.forEach((grp) => {
-          html += `
-            <div class="passage-split">
-              <div class="passage">${grp.passage}</div>
-              <div class="passage-questions">
-                ${grp.entries.map(({ q, gIdx }) => renderQuestionCard(q, gIdx)).join('')}
-              </div>
-            </div>
-          `;
+        const renderedPassages = new Set();
+        pageItems.forEach((q, offset) => {
+          const gIdx = start + offset;
+          if (q.type === 'c' && q.passage) {
+            if (!renderedPassages.has(q.passage)) {
+              renderedPassages.add(q.passage);
+              html += `<div class="passage">${q.passage}</div>`;
+            }
+            html += `<div class="passage-questions">${renderQuestionCard(q, gIdx)}</div>`;
+          }
         });
         container.innerHTML = html;
       }
